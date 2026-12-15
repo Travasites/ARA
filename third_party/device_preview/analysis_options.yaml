@@ -1,0 +1,5 @@
+# Third-party code: checked with the default analyzer rules, not with ÀRÀ's stricter ones.
+analyzer:
+  language:
+    strict-casts: false
+    strict-raw-types: false

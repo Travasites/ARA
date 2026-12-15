@@ -7,10 +7,13 @@ environment:
   sdk: ^3.12.0
   flutter: ">=3.47.0"
 
-# Front end only: the app uses the Flutter SDK and nothing else.
+# Front end only. material_ui and cupertino_ui are Flutter's own widget libraries (split out of the SDK in 3.50);
+# device_preview frames the app as a phone in debug and is off in release builds.
 # Icons, the bottle, the wax seal and every animation are drawn in code.
 dependencies:
+  cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.8
+  device_preview: ^3.0.0
   flutter:
     sdk: flutter
   material_ui: ^1.14.0
@@ -18,6 +21,11 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+# device_preview 3.0.0 plus one missing method, so it compiles on Flutter 3.50. See third_party/device_preview/PATCH.md.
+dependency_overrides:
+  device_preview:
+    path: third_party/device_preview
 
 flutter:
   uses-material-design: true

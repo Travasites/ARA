@@ -1,11 +1,11 @@
 {
-    "name": "ara_app",
-    "short_name": "ara_app",
+    "name": "ÀRÀ — Maison de parfum",
+    "short_name": "ÀRÀ",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#141B30",
+    "theme_color": "#141B30",
+    "description": "ÀRÀ — Maison de parfum, Lagos. Made for the heat. Worn as a wonder.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
