@@ -1,6 +1,5 @@
-import 'dart:ui' show FontVariation;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ÀRÀ palette: after-dark Lagos. Values match the design canvas brand board.
 abstract final class AraColors {

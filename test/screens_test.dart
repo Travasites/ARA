@@ -12,7 +12,7 @@ import 'package:ara_app/features/shop.dart';
 import 'package:ara_app/features/states.dart';
 import 'package:ara_app/features/verify.dart';
 import 'package:ara_app/state/app_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
