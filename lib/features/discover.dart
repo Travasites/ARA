@@ -55,13 +55,9 @@ class DiscoverySetScreen extends StatelessWidget {
                     ]),
                   ),
                   const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.05,
+                  TwoUp(
+                    aspectRatio: 1.05,
+                    equalHeights: true,
                     children: [
                       for (final s in catalog)
                         PaperCard(
@@ -76,6 +72,7 @@ class DiscoverySetScreen extends StatelessWidget {
                               const Spacer(),
                               TickDot(on: picks.contains(s.id)),
                             ]),
+                            const SizedBox(height: 8),
                             const Spacer(),
                             Text(s.name, style: AraType.serif(17)),
                             const SizedBox(height: 2),
@@ -245,8 +242,9 @@ class FinderResultsScreen extends StatelessWidget {
     void open(String id) => Nav.push<void>(context, ProductScreen(scentId: id), name: '/product');
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32 + homeInset(context)),
           children: [
             const AraTopBar(),
             Padding(

@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/arrival.dart';
 import '../state/app_state.dart';
 import '../theme/ara_theme.dart';
+import 'scroll_behavior.dart';
 
 class AraApp extends StatelessWidget {
   const AraApp({super.key, required this.state, this.home});
@@ -20,10 +22,15 @@ class AraApp extends StatelessWidget {
         title: 'ÀRÀ',
         debugShowCheckedModeBanner: false,
         theme: araTheme(),
+        scrollBehavior: const AraScrollBehavior(),
         home: home ?? const SplashScreen(),
-        builder: (context, child) => MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.6,
-          child: child ?? const SizedBox.shrink(),
+        // Dark status bar text by default; indigo screens and panels switch it to light themselves.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

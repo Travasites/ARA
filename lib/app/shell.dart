@@ -94,41 +94,44 @@ class AraTabBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 8),
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(width: 8),
-              tab(Tabs.maison, AraGlyph.maison, 'Maison'),
-              tab(Tabs.shop, AraGlyph.shop, 'Shop'),
-              Expanded(
-                child: Transform.translate(
-                  offset: const Offset(0, -16),
-                  child: Center(
-                    child: PressScale(
-                      onTap: onVerify,
-                      semanticLabel: 'Verify a bottle',
-                      scale: 0.9,
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: AraColors.ink,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AraColors.paper, width: 3),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3, // The bar keeps its height, so its labels stop growing here.
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(width: 8),
+                tab(Tabs.maison, AraGlyph.maison, 'Maison'),
+                tab(Tabs.shop, AraGlyph.shop, 'Shop'),
+                Expanded(
+                  child: Transform.translate(
+                    offset: const Offset(0, -16),
+                    child: Center(
+                      child: PressScale(
+                        onTap: onVerify,
+                        semanticLabel: 'Verify a bottle',
+                        scale: 0.9,
+                        child: Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: AraColors.ink,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AraColors.paper, width: 3),
+                          ),
+                          alignment: Alignment.center,
+                          child: const AraIcon(AraGlyph.verify, size: 28, color: AraColors.ivory, accent: AraColors.brassLight),
                         ),
-                        alignment: Alignment.center,
-                        child: const AraIcon(AraGlyph.verify, size: 28, color: AraColors.ivory, accent: AraColors.brassLight),
                       ),
                     ),
                   ),
                 ),
-              ),
-              tab(Tabs.bag, AraGlyph.bag, 'Bag', iconKey: TabShell.bagTabKey, badge: bagCount),
-              tab(Tabs.me, AraGlyph.me, 'Me'),
-              const SizedBox(width: 8),
-            ],
+                tab(Tabs.bag, AraGlyph.bag, 'Bag', iconKey: TabShell.bagTabKey, badge: bagCount),
+                tab(Tabs.me, AraGlyph.me, 'Me'),
+                const SizedBox(width: 8),
+              ],
+            ),
           ),
         ),
       ),

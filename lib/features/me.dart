@@ -11,6 +11,7 @@ import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
 import '../ui/art/art.dart';
 import '../ui/icons/ara_icon.dart';
+import '../ui/widgets/confirm.dart';
 import '../ui/widgets/kit.dart';
 import 'arrival.dart';
 import 'checkout.dart';
@@ -18,7 +19,8 @@ import 'product.dart';
 import 'qa_gallery.dart';
 import 'verify.dart';
 
-void _concierge(BuildContext context) => showAraSheet<void>(context, (_) => const _ConciergeSheet(), heightFactor: 0.5);
+/// Opens the concierge sheet from any screen.
+void showConcierge(BuildContext context) => showAraSheet<void>(context, (_) => const _ConciergeSheet(), heightFactor: 0.5);
 
 class _ConciergeSheet extends StatelessWidget {
   const _ConciergeSheet();
@@ -26,18 +28,19 @@ class _ConciergeSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: FillOrScroll(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SerifTitle('Concierge', size: 28),
           const SizedBox(height: 8),
           const BodyText('Real people at the maison, 9 am – 9 pm daily. Change a delivery time, ask about a scent, or check a bottle.'),
           const SizedBox(height: 18),
           const InfoStrip(glyph: AraGlyph.clock, child: Text('Usual reply time: under 10 minutes.')),
+          const SizedBox(height: 16),
           const Spacer(),
           AraButton('Chat on WhatsApp', glyph: AraGlyph.chat, onPressed: () {
             Navigator.of(context).pop();
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opens the concierge chat in WhatsApp in the live app.')));
           }),
-        ]),
+        ])),
       );
 }
 
@@ -53,7 +56,8 @@ class TrackingScreen extends StatelessWidget {
     if (order == null) {
       return Scaffold(
         body: SafeArea(
-          child: ListView(children: [
+          bottom: false,
+          child: ListView(padding: EdgeInsets.only(bottom: 24 + homeInset(context)), children: [
             const AraTopBar(title: 'Order tracking'),
             Padding(
               padding: const EdgeInsets.fromLTRB(28, 40, 28, 0),
@@ -66,7 +70,7 @@ class TrackingScreen extends StatelessWidget {
                 const SizedBox(height: 22),
                 AraButton('See past orders', kind: AraButtonKind.subtle, onPressed: () => Nav.replace<void>(context, const OrdersScreen(), name: '/orders')),
                 const SizedBox(height: 10),
-                AraButton('Talk to the concierge', kind: AraButtonKind.quiet, upper: false, glyph: AraGlyph.chat, onPressed: () => _concierge(context)),
+                AraButton('Talk to the concierge', kind: AraButtonKind.quiet, upper: false, glyph: AraGlyph.chat, onPressed: () => showConcierge(context)),
               ]),
             ),
           ]),
@@ -85,7 +89,7 @@ class TrackingScreen extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(bottom: homeInset(context)),
         children: [
           Stack(children: [
             TweenAnimationBuilder<double>(
@@ -179,7 +183,7 @@ class TrackingScreen extends StatelessWidget {
                 if (stage < 3)
                   AraButton('Demo: next stage', kind: AraButtonKind.quiet, upper: false, fontSize: 12.5, height: 40, onPressed: state.advanceActiveOrder),
                 const SizedBox(height: 8),
-                LinkRow(glyph: AraGlyph.chat, title: 'Concierge on WhatsApp', subtitle: 'Change the time, add a note, ask anything', onTap: () => _concierge(context)),
+                LinkRow(glyph: AraGlyph.chat, title: 'Concierge on WhatsApp', subtitle: 'Change the time, add a note, ask anything', onTap: () => showConcierge(context)),
               ]),
             ),
           ),
@@ -217,7 +221,7 @@ class MeScreen extends StatelessWidget {
         );
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.only(bottom: homeInset(context)),
       children: [
         IndigoPanel(
           radius: BorderRadius.zero,
@@ -280,13 +284,11 @@ class MeScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.3,
+            TwoUp(
+              spacing: 10,
+              runSpacing: 10,
+              aspectRatio: 1.3,
+              equalHeights: true,
               children: [
                 tile(AraGlyph.box, order == null ? '${state.pastOrders.length}' : '1 active', 'Orders', () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
                 tile(AraGlyph.certificate, '${state.certificates.length}', 'Certificates', () => showAraSheet<void>(context, (_) => const _CertificatesSheet(), heightFactor: 0.7)),
@@ -300,7 +302,7 @@ class MeScreen extends StatelessWidget {
             LinkRow(glyph: AraGlyph.card, title: 'Payment methods', subtitle: 'Saved by our payment partner, never by ÀRÀ', onTap: () => Nav.push<void>(context, const PaymentScreen(), name: '/payment')),
             LinkRow(glyph: AraGlyph.bell, title: 'Restock & new-scent alerts', subtitle: '${['alert.restock', 'alert.new', 'alert.price', 'alert.events'].where(state.flag).length} on',
                 onTap: () => Nav.push<void>(context, const WishlistScreen(), name: '/wishlist')),
-            LinkRow(glyph: AraGlyph.chat, title: 'Concierge', subtitle: 'WhatsApp, 9 am – 9 pm daily', onTap: () => _concierge(context)),
+            LinkRow(glyph: AraGlyph.chat, title: 'Concierge', subtitle: 'WhatsApp, 9 am – 9 pm daily', onTap: () => showConcierge(context)),
             LinkRow(glyph: AraGlyph.returns, title: 'Help & returns', subtitle: 'Returns for sealed bottles within 14 days', onTap: () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
             LinkRow(glyph: AraGlyph.gear, title: 'Settings', subtitle: 'City, notifications, data saver', onTap: () => Nav.push<void>(context, const SettingsScreen(), name: '/settings')),
             const SizedBox(height: 18),
@@ -386,7 +388,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             semanticLabel: t,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              height: 40,
+              constraints: const BoxConstraints(minHeight: kTapTarget),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? AraColors.ink : Colors.transparent, borderRadius: BorderRadius.circular(999)),
               child: Text(t, style: AraType.sans(13, weight: FontWeight.w700, color: on ? AraColors.ivory : AraColors.ink)),
@@ -395,15 +397,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
         );
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + homeInset(context)),
           children: [
             const AraTopBar(title: 'Orders & returns'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   decoration: BoxDecoration(color: AraColors.paper, borderRadius: BorderRadius.circular(999), border: Border.all(color: AraColors.line)),
                   child: Row(children: [
                     seg('Active', !_past, () => setState(() => _past = false)),
@@ -525,9 +528,9 @@ class _ReturnSheetState extends State<_ReturnSheet> {
         BodyText('${widget.order.summary} · ${widget.order.id}'),
         const SizedBox(height: 18),
         const Eyebrow('Reason'),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final r in reasons) AraChip(r, selected: _reason == r, onTap: () => setState(() => _reason = r))]),
-        const SizedBox(height: 18),
+        const SizedBox(height: 5),
+        ChipWrap(children: [for (final r in reasons) AraChip(r, selected: _reason == r, onTap: () => setState(() => _reason = r))]),
+        const SizedBox(height: 13),
         const Eyebrow('Pickup'),
         const SizedBox(height: 10),
         for (final (i, s) in slots.indexed) ...[
@@ -555,8 +558,9 @@ class WishlistScreen extends StatelessWidget {
     final soldOut = saved.where((s) => s.soldOut.isNotEmpty).toList();
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + homeInset(context)),
           children: [
             const AraTopBar(title: 'Wishlist & alerts'),
             Padding(
@@ -568,13 +572,10 @@ class WishlistScreen extends StatelessWidget {
                     child: BodyText('Tap the heart on any scent to save it here.', align: TextAlign.center),
                   )
                 else
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 18,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.62,
+                  TwoUp(
+                    spacing: 14,
+                    runSpacing: 18,
+                    aspectRatio: 0.62,
                     children: [
                       for (final (i, s) in saved.indexed)
                         RiseIn(
@@ -623,8 +624,9 @@ class SettingsScreen extends StatelessWidget {
     Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 24, bottom: 2), child: Eyebrow(t));
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + homeInset(context)),
           children: [
             const AraTopBar(title: 'Settings'),
             Padding(
@@ -661,20 +663,15 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AraColors.paper,
-        shape: const RoundedRectangleBorder(borderRadius: AraRadii.card),
-        title: Text('Delete your account?', style: AraType.serif(24)),
-        content: Text('Your orders, certificates and sample credit will be removed. This can’t be undone.', style: AraType.sans(14, color: AraColors.stone, height: 1.5)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text('Keep account', style: AraType.sans(14, weight: FontWeight.w700))),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text('Delete', style: AraType.sans(14, weight: FontWeight.w700, color: AraColors.laterite))),
-        ],
-      ),
+    final ok = await showAraConfirm(
+      context,
+      title: 'Delete your account?',
+      message: 'Your orders, certificates and sample credit will be removed. This can’t be undone.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep account',
+      destructive: true,
     );
-    if (ok == true && context.mounted) {
+    if (ok && context.mounted) {
       AppScope.read(context).signOut();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo: in the live app this deletes the account.')));
     }

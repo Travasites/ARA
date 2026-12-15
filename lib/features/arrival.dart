@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/nav.dart';
@@ -17,56 +18,61 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AraColors.ink,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: AdirePattern(opacity: 0.09)),
-          SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SealReveal(size: 168),
-                        const SizedBox(height: 36),
-                        RiseIn(
-                          index: 8,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 16.6),
-                            child: Text('ÀRÀ', style: AraType.serif(52, color: AraColors.ivory, letterSpacing: 16.6)),
-                          ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AraColors.ink,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: AdirePattern(opacity: 0.09)),
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SealReveal(size: 168),
+                            const SizedBox(height: 36),
+                            RiseIn(
+                              index: 8,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 16.6),
+                                child: Text('ÀRÀ', style: AraType.serif(52, color: AraColors.ivory, letterSpacing: 16.6)),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            RiseIn(
+                              index: 9,
+                              child: Text('MAISON DE PARFUM · LAGOS', style: AraType.eyebrow(color: AraColors.brassLight).copyWith(letterSpacing: 3.3)),
+                            ),
+                            const SizedBox(height: 44),
+                            RiseIn(
+                              index: 12,
+                              child: Text(
+                                'Made for the heat.\nWorn as a wonder.',
+                                textAlign: TextAlign.center,
+                                style: AraType.serif(19, italic: true, color: const Color(0xFFE9E1D2), height: 1.45),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        RiseIn(
-                          index: 9,
-                          child: Text('MAISON DE PARFUM · LAGOS', style: AraType.eyebrow(color: AraColors.brassLight).copyWith(letterSpacing: 3.3)),
-                        ),
-                        const SizedBox(height: 44),
-                        RiseIn(
-                          index: 12,
-                          child: Text(
-                            'Made for the heat.\nWorn as a wonder.',
-                            textAlign: TextAlign.center,
-                            style: AraType.serif(19, italic: true, color: const Color(0xFFE9E1D2), height: 1.45),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                RiseIn(
-                  index: 13,
-                  child: BottomActions(children: [
-                    AraButton('Enter the maison', kind: AraButtonKind.onDark, onPressed: () => Nav.replace<void>(context, const WelcomeScreen(), name: '/welcome')),
-                  ]),
-                ),
-              ],
+                  RiseIn(
+                    index: 13,
+                    child: BottomActions(children: [
+                      AraButton('Enter the maison', kind: AraButtonKind.onDark, onPressed: () => Nav.replace<void>(context, const WelcomeScreen(), name: '/welcome')),
+                    ]),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -115,7 +121,7 @@ class WelcomeScreen extends StatelessWidget {
                           Row(children: [
                             const AraIcon(AraGlyph.rider, size: 16, color: AraColors.lagoon),
                             const SizedBox(width: 6),
-                            Text(c.deliveryPromise, style: AraType.sans(12.5, weight: FontWeight.w600, color: AraColors.lagoon)),
+                            Flexible(child: Text(c.deliveryPromise, style: AraType.sans(12.5, weight: FontWeight.w600, color: AraColors.lagoon))),
                           ]),
                         ],
                       ),
@@ -180,8 +186,9 @@ class _SignInScreenState extends State<SignInScreen> {
     final city = AppScope.of(context).city;
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: EdgeInsets.zero,
+          padding: EdgeInsets.only(bottom: homeInset(context)),
           children: [
             const AraTopBar(),
             Padding(

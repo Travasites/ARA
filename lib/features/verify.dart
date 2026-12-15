@@ -116,7 +116,8 @@ class _CapCloseUp extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(color: AraColors.paper, borderRadius: BorderRadius.circular(6)),
               alignment: Alignment.center,
-              child: Text('ÀR7K-Q2M9', style: AraType.mono(15, color: AraColors.ink, letterSpacing: 1.5)),
+              // Part of the drawing, so it doesn't follow the text size.
+              child: Text('ÀR7K-Q2M9', textScaler: TextScaler.noScaling, style: AraType.mono(15, color: AraColors.ink, letterSpacing: 1.5)),
             ),
           ]),
         ),
@@ -202,7 +203,7 @@ class CertificateScreen extends StatelessWidget {
         AraButton(saved ? 'Saved to my certificates' : 'Save to my certificates', glyph: saved ? AraGlyph.check : AraGlyph.certificate,
             onPressed: saved || outcome == VerifyOutcome.seenElsewhere ? null : () => state.saveCertificate(c)),
         AraButton('Something looks wrong? Ask the concierge', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.chat,
-            onPressed: () => Nav.push<void>(context, const TrackingScreen(), name: '/tracking')),
+            onPressed: () => showConcierge(context)),
       ]),
     );
   }
@@ -259,7 +260,7 @@ class _NotRecognised extends StatelessWidget {
         bottomNavigationBar: BottomActions(children: [
           AraButton('Try again', onPressed: () => Nav.replace<void>(context, const VerifyCodeScreen(), name: '/verify-code')),
           AraButton('Message the concierge', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.chat,
-              onPressed: () => Nav.push<void>(context, const TrackingScreen(), name: '/tracking')),
+              onPressed: () => showConcierge(context)),
         ]),
       );
 }
@@ -318,8 +319,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
     final clean = AppState.normaliseSerial(_code.text);
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + homeInset(context)),
           children: [
             const AraTopBar(title: 'Verify by code'),
             Padding(

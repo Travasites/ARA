@@ -116,7 +116,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 BodyText(s.keyNotes, size: 15),
                 const SizedBox(height: 4),
                 PressScaleRow(
-                  minHeight: 40,
+                  minHeight: kTapTarget,
                   label: '${s.rating} stars from ${s.reviewCount} reviews. Open reviews.',
                   onTap: () => Nav.push<void>(context, ReviewsScreen(scentId: s.id), name: '/reviews'),
                   child: Row(children: [
@@ -256,7 +256,9 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget _heatRow(AraGlyph g, String label, int level) => Row(children: [
         AraIcon(g, size: 22),
         const SizedBox(width: 12),
-        SizedBox(width: 92, child: Text(label, style: AraType.sans(13.5, weight: FontWeight.w600))),
+        Flexible(
+          child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 92), child: Text(label, style: AraType.sans(13.5, weight: FontWeight.w600))),
+        ),
         HeatDots(level: level),
       ]);
 }
@@ -279,8 +281,9 @@ class NotesScreen extends StatelessWidget {
     var rise = 0;
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32 + homeInset(context)),
           children: [
             const AraTopBar(title: 'Notes & materials'),
             Padding(
@@ -414,19 +417,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text('Only buyers with a verified bottle or sample can review.', style: AraType.sans(12, color: AraColors.stone)),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 36,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final t in const ['All', 'Lasts in heat', 'Office-safe', 'Compliments', 'Evening']) ...[
-                      AraChip(t, selected: _tag == t, onTap: () => setState(() => _tag = t)),
-                      const SizedBox(width: 8),
-                    ],
-                  ]),
-                ),
+                const SizedBox(height: 10),
+                ChipScroller(children: [
+                  for (final t in const ['All', 'Lasts in heat', 'Office-safe', 'Compliments', 'Evening'])
+                    AraChip(t, selected: _tag == t, onTap: () => setState(() => _tag = t)),
+                ]),
                 for (final (i, r) in list.indexed)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: EdgeInsets.only(top: i == 0 ? 8 : 12),
                     child: RiseIn(
                       index: i,
                       child: PaperCard(
@@ -434,16 +432,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                           Row(children: [
                             StarRow(stars: r.stars, size: 14),
                             const Spacer(),
-                            Container(
-                              height: 24,
-                              padding: const EdgeInsets.symmetric(horizontal: 9),
-                              decoration: BoxDecoration(color: AraColors.lagoonTint, borderRadius: BorderRadius.circular(999)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const AraIcon(AraGlyph.seal, size: 13, color: AraColors.lagoonDeep),
-                                const SizedBox(width: 4),
-                                Text('Verified buyer', style: AraType.sans(11, weight: FontWeight.w700, color: AraColors.lagoonDeep)),
-                              ]),
-                            ),
+                            const SmallBadge(label: 'Verified buyer', glyph: AraGlyph.seal, color: AraColors.lagoonDeep, background: AraColors.lagoonTint),
                           ]),
                           const SizedBox(height: 10),
                           Text(r.title, style: AraType.serif(18)),

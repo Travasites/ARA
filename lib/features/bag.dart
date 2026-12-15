@@ -33,11 +33,14 @@ class BagScreen extends StatelessWidget {
     if (state.offline) {
       return SafeArea(
         bottom: false,
-        child: ListView(children: [header, const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: OfflineBanner()), const OfflineState()]),
+        child: ListView(padding: EdgeInsets.only(bottom: 24 + homeInset(context)), children: [header, const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: OfflineBanner()), const OfflineState()]),
       );
     }
     if (state.bagEmpty) {
-      return SafeArea(bottom: false, child: ListView(children: [header, const EmptyBagState()]));
+      return SafeArea(
+        bottom: false,
+        child: ListView(padding: EdgeInsets.only(bottom: 24 + homeInset(context)), children: [header, const EmptyBagState()]),
+      );
     }
 
     final credits = state.appliedCredits;
@@ -85,16 +88,25 @@ class BagScreen extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(line.subtitle, style: AraType.sans(12.5, color: AraColors.stone)),
                         const SizedBox(height: 12),
-                        Row(children: [
-                          QtyStepper(
-                            qty: line.qty,
-                            itemName: line.title,
-                            onMinus: () => state.changeQty(i, -1),
-                            onPlus: () => state.changeQty(i, 1),
+                        // Side by side; the price moves under the stepper when large text needs the room.
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              QtyStepper(
+                                qty: line.qty,
+                                itemName: line.title,
+                                onMinus: () => state.changeQty(i, -1),
+                                onPlus: () => state.changeQty(i, 1),
+                              ),
+                              Text(money(line.unitPrice(city) * line.qty, city), style: AraType.sans(15, weight: FontWeight.w700)),
+                            ],
                           ),
-                          const Spacer(),
-                          Text(money(line.unitPrice(city) * line.qty, city), style: AraType.sans(15, weight: FontWeight.w700)),
-                        ]),
+                        ),
                       ]),
                     ),
                   ]),
@@ -137,7 +149,7 @@ class BagScreen extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 12 + homeInset(context)),
           child: AraButton('Checkout · ${money(state.total, city)}', kind: AraButtonKind.primary,
               onPressed: () => Nav.push<void>(context, const DeliveryScreen(), name: '/delivery')),
         ),

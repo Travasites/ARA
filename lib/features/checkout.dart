@@ -154,13 +154,7 @@ class PaymentScreen extends StatelessWidget {
                       child: AraIcon(glyphFor(m.kind), size: 24),
                     ),
                     trailing: m.popular
-                        ? Container(
-                            height: 24,
-                            padding: const EdgeInsets.symmetric(horizontal: 9),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: AraColors.lagoonTint, borderRadius: BorderRadius.circular(999)),
-                            child: Text('Popular', style: AraType.sans(11, weight: FontWeight.w700, color: AraColors.lagoonDeep)),
-                          )
+                        ? const SmallBadge(label: 'Popular', color: AraColors.lagoonDeep, background: AraColors.lagoonTint)
                         : null,
                     onTap: () => state.setPayment(i),
                   ),
@@ -359,7 +353,7 @@ class _UssdSheet extends StatelessWidget {
     final state = AppScope.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: FillOrScroll(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SerifTitle('Pay with USSD', size: 26),
         const SizedBox(height: 8),
         BodyText('Dial your bank’s code below from the phone linked to your account, then approve ${money(state.total, state.city)}.', size: 13.5),
@@ -370,9 +364,10 @@ class _UssdSheet extends StatelessWidget {
             IconTap(AraGlyph.copy, label: 'Copy code', onTap: () => Clipboard.setData(const ClipboardData(text: '*000*10482#'))),
           ]),
         ),
+        const SizedBox(height: 16),
         const Spacer(),
         AraButton("I've approved it", onPressed: () => completeOrder(context)),
-      ]),
+      ])),
     );
   }
 }
@@ -574,7 +569,7 @@ class _PayPhoneScreenState extends State<PayPhoneScreen> with SingleTickerProvid
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const AraIcon(AraGlyph.phoneOk, size: 36, color: AraColors.brassLight),
                       const SizedBox(height: 8),
-                      Text(_stage == 2 ? 'APPROVED' : 'ENTER PIN', style: AraType.sans(10, weight: FontWeight.w700, letterSpacing: 0.8, color: AraColors.ivory)),
+                      Text(_stage == 2 ? 'APPROVED' : 'ENTER PIN', textScaler: TextScaler.noScaling, style: AraType.sans(10, weight: FontWeight.w700, letterSpacing: 0.8, color: AraColors.ivory)),
                       const SizedBox(height: 8),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         for (var i = 0; i < 4; i++) ...[
@@ -601,8 +596,8 @@ class _PayPhoneScreenState extends State<PayPhoneScreen> with SingleTickerProvid
                     liveRegion: true,
                     child: Column(children: [
                       for (final (label, i) in steps)
-                        SizedBox(
-                          height: 44,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
                           child: Row(children: [
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 200),

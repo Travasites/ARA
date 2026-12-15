@@ -292,7 +292,8 @@ class _BagBadgeState extends State<BagBadge> with SingleTickerProviderStateMixin
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(color: AraColors.laterite, borderRadius: BorderRadius.circular(9)),
                 alignment: Alignment.center,
-                child: Text('${widget.count}', style: AraType.sans(10.5, weight: FontWeight.w700, color: const Color(0xFFFFFFFF))),
+                // Fixed 18 px dot: the count is also in the tab's or button's label.
+                child: Text('${widget.count}', textScaler: TextScaler.noScaling, style: AraType.sans(10.5, weight: FontWeight.w700, color: const Color(0xFFFFFFFF))),
               ),
             ),
           ),
@@ -595,12 +596,18 @@ class _CountdownRingState extends State<CountdownRing> {
           painter: _CountdownPainter(frac, urgent ? AraColors.laterite : AraColors.brass),
           child: Center(
             child: ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('$mm:$ss', style: AraType.serif(40, color: AraColors.ink)),
-                  Text('left to transfer', style: AraType.sans(12, color: AraColors.stone)),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$mm:$ss', style: AraType.serif(40, color: AraColors.ink)),
+                      Text('left to transfer', style: AraType.sans(12, color: AraColors.stone)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

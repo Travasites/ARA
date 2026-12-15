@@ -36,7 +36,7 @@ class HomeScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: EdgeInsets.only(bottom: 32 + homeInset(context)),
         children: [
           SizedBox(
             height: 52,
@@ -53,8 +53,9 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: IndigoPanel(
-              child: SizedBox(
-                height: 470,
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 470),
                 child: Stack(
                   children: [
                     Positioned(right: -6, bottom: 6, child: RiseIn(index: 2, child: AraBottle(hero, height: 300))),
@@ -129,17 +130,17 @@ class HomeScreen extends StatelessWidget {
             child: SectionHeader('The collection', action: 'View all', onAction: () => state.tab.value = Tabs.shop),
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: 262,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: catalog.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, i) => RiseIn(
-                index: i,
-                child: ScentCard(scent: catalog[i], width: 158, onTap: () => open(catalog[i].id)),
-              ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 262),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, s) in catalog.indexed) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  RiseIn(index: i, child: ScentCard(scent: s, width: 158, onTap: () => open(s.id))),
+                ],
+              ]),
             ),
           ),
           const SizedBox(height: 30),
@@ -320,9 +321,22 @@ class StoryScreen extends StatelessWidget {
             patternColor: AraColors.ivory,
             patternOpacity: 0.12,
             radius: BorderRadius.zero,
-            child: SizedBox(
-              height: 470 + top,
-              child: Stack(children: [
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 470 + top),
+              child: Stack(alignment: Alignment.bottomLeft, children: [
+                Positioned(right: 24, bottom: -14, child: RiseIn(child: AraBottle(s, height: 250, shadow: false))),
+                // The title sits at the bottom and pushes the panel taller when the text is large.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24, top + 60, 24, 30),
+                  child: const SizedBox(
+                    width: 190,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Eyebrow('Materials', color: Color(0xFFF1C9D3)),
+                      SizedBox(height: 10),
+                      SerifTitle('The hibiscus behind Zobo Silk', size: 34, color: AraColors.ivory, height: 1.08),
+                    ]),
+                  ),
+                ),
                 Positioned(
                   top: top,
                   left: 8,
@@ -331,17 +345,6 @@ class StoryScreen extends StatelessWidget {
                     IconTap(AraGlyph.back, label: 'Back', color: AraColors.ivory, onTap: () => Navigator.of(context).maybePop()),
                     const Spacer(),
                     IconTap(AraGlyph.share, label: 'Share', color: AraColors.ivory, onTap: () {}),
-                  ]),
-                ),
-                Positioned(right: 24, bottom: -14, child: RiseIn(child: AraBottle(s, height: 250, shadow: false))),
-                const Positioned(
-                  left: 24,
-                  bottom: 30,
-                  width: 190,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Eyebrow('Materials', color: Color(0xFFF1C9D3)),
-                    SizedBox(height: 10),
-                    SerifTitle('The hibiscus behind Zobo Silk', size: 34, color: AraColors.ivory, height: 1.08),
                   ]),
                 ),
               ]),

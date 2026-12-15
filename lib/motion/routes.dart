@@ -1,32 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
 
-/// Page transition: fade with a short rise on the emphasized curve.
-/// Reduce motion: a plain fade.
-class AraRoute<T> extends PageRouteBuilder<T> {
-  AraRoute({required WidgetBuilder builder, super.settings, super.fullscreenDialog})
-      : super(
-          transitionDuration: AraMotion.slow,
-          reverseTransitionDuration: AraMotion.base,
-          pageBuilder: (context, animation, secondary) => builder(context),
-          transitionsBuilder: (context, animation, secondary, child) {
-            final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.6), reverseCurve: AraMotion.exit);
-            if (AraMotion.reduced(context)) return FadeTransition(opacity: fade, child: child);
-            final rise = CurvedAnimation(parent: animation, curve: AraMotion.emphasized, reverseCurve: AraMotion.exit);
-            return FadeTransition(
-              opacity: fade,
-              child: SlideTransition(
-                position: Tween<Offset>(begin: const Offset(0, 0.035), end: Offset.zero).animate(rise),
-                child: child,
-              ),
-            );
-          },
-        );
+/// The app's page route. The animation comes from the theme: the system slide with swipe-back on
+/// iPhone and Mac, the ÀRÀ fade-and-rise elsewhere (see `araTheme` and `AraPageTransitionsBuilder`).
+/// Reduce motion: pages change at once, and swipe-back still works.
+class AraRoute<T> extends MaterialPageRoute<T> {
+  AraRoute({required super.builder, super.settings, super.fullscreenDialog});
+
+  bool get _reduced => AraMotion.reduced(navigator!.context);
+
+  @override
+  Duration get transitionDuration => _reduced ? Duration.zero : super.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => _reduced ? Duration.zero : super.reverseTransitionDuration;
 }
 
 /// ÀRÀ bottom sheet: paper surface, 28 px top radius, drag handle.
+/// Moves above the keyboard, and keeps its content clear of the home indicator.
 Future<T?> showAraSheet<T>(BuildContext context, WidgetBuilder builder, {double heightFactor = 0.92}) {
   return showModalBottomSheet<T>(
     context: context,
@@ -35,19 +30,34 @@ Future<T?> showAraSheet<T>(BuildContext context, WidgetBuilder builder, {double 
     backgroundColor: AraColors.paper,
     barrierColor: AraColors.ink.withValues(alpha: 0.45),
     shape: const RoundedRectangleBorder(borderRadius: AraRadii.sheet),
-    builder: (context) => FractionallySizedBox(
-      heightFactor: heightFactor,
-      child: Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(color: AraColors.line, borderRadius: BorderRadius.circular(2)),
+    builder: (context) {
+      final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: LayoutBuilder(
+            builder: (context, c) => SizedBox(
+              height: math.min((c.maxHeight + keyboard) * heightFactor, c.maxHeight),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: AraColors.line, borderRadius: BorderRadius.circular(2)),
+                    ),
+                    Expanded(child: builder(context)),
+                  ],
+                ),
+              ),
+            ),
           ),
-          Expanded(child: builder(context)),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }

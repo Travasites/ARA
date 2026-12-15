@@ -111,25 +111,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
               child: Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: OfflineBanner()),
             ),
           SliverToBoxAdapter(
-            child: SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                children: [
-                  for (final f in shopFamilies.keys) ...[
-                    AraChip(f, selected: _family == f, onTap: () => setState(() => _family = f)),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            child: ChipScroller(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                for (final f in shopFamilies.keys) AraChip(f, selected: _family == f, onTap: () => setState(() => _family = f)),
+              ],
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+              padding: const EdgeInsets.fromLTRB(20, 3, 20, 1),
               child: Row(children: [
                 Expanded(child: Text('${visible.length} scents · Extrait and eau de parfum', style: AraType.sans(13, color: AraColors.stone))),
+                const SizedBox(width: 8),
                 AraChip(_heatFirst ? 'Best for the heat' : 'Collection order', glyph: AraGlyph.thermo, background: AraColors.ivory, onTap: () => setState(() => _heatFirst = !_heatFirst)),
               ]),
             ),
@@ -155,28 +149,25 @@ class _CollectionScreenState extends State<CollectionScreen> {
           else
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 22,
-                  crossAxisSpacing: 16,
-                  childAspectRatio: 0.62,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => RiseIn(
-                    index: i,
-                    child: ScentCard(
-                      scent: visible[i],
-                      onTap: () => Nav.push<void>(context, ProductScreen(scentId: visible[i].id), name: '/product'),
-                    ),
-                  ),
-                  childCount: visible.length,
+              sliver: SliverToBoxAdapter(
+                child: TwoUp(
+                  spacing: 16,
+                  runSpacing: 22,
+                  aspectRatio: 0.62,
+                  children: [
+                    for (final (i, s) in visible.indexed)
+                      RiseIn(
+                        key: ValueKey(s.id),
+                        index: i,
+                        child: ScentCard(scent: s, onTap: () => Nav.push<void>(context, ProductScreen(scentId: s.id), name: '/product')),
+                      ),
+                  ],
                 ),
               ),
             ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 26, 20, 32),
+              padding: EdgeInsets.fromLTRB(20, 26, 20, 32 + homeInset(context)),
               child: InfoStrip(
                 glyph: AraGlyph.discovery,
                 tone: StripTone.ink,
@@ -235,11 +226,11 @@ class _FiltersSheetState extends State<FiltersSheet> {
   ShopFilter get _current => ShopFilter(families: _fam, moments: _mom);
 
   Widget _group(String title, Iterable<String> items, bool Function(String) on, void Function(String) tap) => Padding(
-        padding: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.only(top: 11),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Eyebrow(title),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final t in items) AraChip(t, selected: on(t), onTap: () => setState(() => tap(t)))]),
+          const SizedBox(height: 5),
+          ChipWrap(children: [for (final t in items) AraChip(t, selected: on(t), onTap: () => setState(() => tap(t)))]),
         ]),
       );
 
@@ -362,8 +353,9 @@ class _SearchScreenState extends State<SearchScreen> {
     final results = _results(_q.text);
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32 + homeInset(context)),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
@@ -429,16 +421,16 @@ class _SearchScreenState extends State<SearchScreen> {
                   ],
                   const SizedBox(height: 26),
                   const Eyebrow('Recent'),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, children: [for (final r in _recent) AraChip(r, glyph: AraGlyph.clock, onTap: () => _set(r))]),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 5),
+                  ChipWrap(children: [for (final r in _recent) AraChip(r, glyph: AraGlyph.clock, onTap: () => _set(r))]),
+                  const SizedBox(height: 21),
                   const Eyebrow('Search by mood'),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, children: [for (final m in _moods.keys) AraChip(m, background: AraColors.ivory, onTap: () => _set(m))]),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 5),
+                  ChipWrap(children: [for (final m in _moods.keys) AraChip(m, background: AraColors.ivory, onTap: () => _set(m))]),
+                  const SizedBox(height: 21),
                   const Eyebrow('Search by note'),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, children: [for (final (g, n) in _notes) AraChip(n, glyph: g, onTap: () => _set(n))]),
+                  const SizedBox(height: 5),
+                  ChipWrap(children: [for (final (g, n) in _notes) AraChip(n, glyph: g, onTap: () => _set(n))]),
                 ],
               ),
             ),

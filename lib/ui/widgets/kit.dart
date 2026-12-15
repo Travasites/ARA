@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/catalog.dart';
@@ -7,6 +10,15 @@ import '../../state/app_state.dart';
 import '../../theme/ara_theme.dart';
 import '../art/art.dart';
 import '../icons/ara_icon.dart';
+
+/// Smallest comfortable touch target, in logical pixels.
+const double kTapTarget = 44;
+
+/// Space to add at the end of a full-screen list so its last item stops above the home indicator.
+double homeInset(BuildContext context) => MediaQuery.paddingOf(context).bottom;
+
+/// How much bigger text is than the design size: 1.0 at the default setting, up to 2.0.
+double textGrowth(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) / 14;
 
 // ─────────────────────────────── Text ───────────────────────────────
 
@@ -110,15 +122,19 @@ class AraButton extends StatelessWidget {
       child: PressScale(
         onTap: onPressed,
         semanticLabel: label,
-        child: Container(
-          height: height,
-          padding: EdgeInsets.symmetric(horizontal: padding),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-            border: border == null ? null : Border.all(color: border),
+        child: Padding(
+          // Short buttons keep their look; the touch area around them is still 44 px.
+          padding: EdgeInsets.symmetric(vertical: math.max(0, (kTapTarget - height) / 2)),
+          child: Container(
+            height: height,
+            padding: EdgeInsets.symmetric(horizontal: padding),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: border == null ? null : Border.all(color: border),
+            ),
+            child: ExcludeSemantics(child: content),
           ),
-          child: ExcludeSemantics(child: content),
         ),
       ),
     );
@@ -178,10 +194,13 @@ class AraTopBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: serif ? AraType.serif(19, color: fg) : AraType.sans(15, weight: FontWeight.w700, letterSpacing: 0.3, color: fg),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: serif ? AraType.serif(19, color: fg) : AraType.sans(15, weight: FontWeight.w700, letterSpacing: 0.3, color: fg),
+                ),
               ),
             ),
           ),
@@ -408,24 +427,27 @@ class AraSwitch extends StatelessWidget {
           onTap: () => onChanged(!value),
           isButton: false,
           scale: 0.94,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            width: 50,
-            height: 30,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: value ? AraColors.ink : AraColors.line,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: AnimatedAlign(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: (kTapTarget - 30) / 2),
+            child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(color: value ? AraColors.brassLight : AraColors.paper, shape: BoxShape.circle),
+              width: 50,
+              height: 30,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: value ? AraColors.ink : AraColors.line,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(color: value ? AraColors.brassLight : AraColors.paper, shape: BoxShape.circle),
+                ),
               ),
             ),
           ),
@@ -548,8 +570,8 @@ class AraChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final chip = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      constraints: BoxConstraints(minHeight: height),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
         color: selected ? AraColors.ink : (background ?? AraColors.paper),
         borderRadius: BorderRadius.circular(999),
@@ -562,13 +584,90 @@ class AraChip extends StatelessWidget {
             AraIcon(glyph!, size: 15, color: selected ? AraColors.ivory : AraColors.ink),
             const SizedBox(width: 6),
           ],
-          Text(label, style: AraType.sans(12.5, weight: FontWeight.w600, color: selected ? AraColors.ivory : AraColors.ink)),
+          Flexible(child: Text(label, style: AraType.sans(12.5, weight: FontWeight.w600, color: selected ? AraColors.ivory : AraColors.ink))),
         ],
       ),
     );
     if (onTap == null) return chip;
-    return PressScale(onTap: onTap, selected: selected, semanticLabel: label, scale: 0.95, child: ExcludeSemantics(child: chip));
+    return PressScale(
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: label,
+      scale: 0.95,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: math.max(0, (kTapTarget - height) / 2)),
+        child: ExcludeSemantics(child: chip),
+      ),
+    );
   }
+}
+
+/// Tappable chips that wrap. Their touch areas (44 px) meet, so the lines look 10 px apart.
+class ChipWrap extends StatelessWidget {
+  const ChipWrap({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, children: children);
+}
+
+/// One line of tappable chips that scrolls sideways and grows with the text size.
+class ChipScroller extends StatelessWidget {
+  const ChipScroller({super.key, required this.children, this.padding = EdgeInsets.zero});
+  final List<Widget> children;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: Row(children: [
+          for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), c],
+        ]),
+      );
+}
+
+/// Two columns whose rows are at least as tall as [aspectRatio] gives, and grow when the text does.
+/// With [equalHeights], the two cells of a row match (for cards with a visible edge).
+class TwoUp extends StatelessWidget {
+  const TwoUp({super.key, required this.children, required this.aspectRatio, this.spacing = 12, this.runSpacing = 12, this.equalHeights = false});
+  final List<Widget> children;
+  final double aspectRatio;
+  final double spacing;
+  final double runSpacing;
+  final bool equalHeights;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final minHeight = (c.maxWidth - spacing) / 2 / aspectRatio;
+        Widget row(int i) {
+          final cells = Row(
+            crossAxisAlignment: equalHeights ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+            children: [
+              Expanded(child: children[i]),
+              SizedBox(width: spacing),
+              Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox.shrink()),
+            ],
+          );
+          return ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: equalHeights ? IntrinsicHeight(child: cells) : cells,
+          );
+        }
+
+        return Column(children: [
+          for (var i = 0; i < children.length; i += 2) ...[if (i > 0) SizedBox(height: runSpacing), row(i)],
+        ]);
+      });
+}
+
+/// Content that fills its space with a button pushed to the bottom, and scrolls when large text needs more room.
+class FillOrScroll extends StatelessWidget {
+  const FillOrScroll({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(slivers: [SliverFillRemaining(hasScrollBody: false, child: child)]);
 }
 
 class StepBar extends StatelessWidget {
@@ -681,8 +780,10 @@ class SectionHeader extends StatelessWidget {
             PressScale(
               onTap: onAction,
               semanticLabel: '$action: $title',
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: kTapTarget, minHeight: kTapTarget),
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                alignment: Alignment.centerRight,
                 child: Text(action!, style: AraType.sans(13, weight: FontWeight.w700)),
               ),
             ),
@@ -765,17 +866,41 @@ class FamilyPill extends StatelessWidget {
   final Scent scent;
 
   @override
-  Widget build(BuildContext context) => Container(
-        height: 24,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(color: AraColors.ivory, borderRadius: BorderRadius.circular(999)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AraIcon(scent.glyph, size: 13, color: AraColors.stone),
-            const SizedBox(width: 4),
-            Text(scent.family, style: AraType.sans(10.5, weight: FontWeight.w700, color: AraColors.stone)),
-          ],
+  Widget build(BuildContext context) => SmallBadge(
+        label: scent.family,
+        glyph: scent.glyph,
+        size: 10.5,
+        padding: 8,
+        color: AraColors.stone,
+        background: AraColors.ivory,
+      );
+}
+
+/// A 24 px pill laid over or beside other content. It grows up to 1.3× with the text size, then stops:
+/// what it says is also in the text next to it.
+class SmallBadge extends StatelessWidget {
+  const SmallBadge({super.key, required this.label, this.glyph, this.size = 11, this.padding = 9, required this.color, required this.background});
+  final String label;
+  final AraGlyph? glyph;
+  final double size;
+  final double padding;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 24),
+          padding: EdgeInsets.symmetric(horizontal: padding),
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (glyph != null) ...[AraIcon(glyph!, size: 13, color: color), const SizedBox(width: 4)],
+              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AraType.sans(size, weight: FontWeight.w700, color: color))),
+            ],
+          ),
         ),
       );
 }
@@ -812,7 +937,7 @@ class ScentCard extends StatelessWidget {
                         alignment: Alignment.bottomCenter,
                         child: Padding(padding: const EdgeInsets.only(bottom: 10), child: AraBottle(scent, height: w * 1.05)),
                       ),
-                      Positioned(top: 10, left: 10, child: FamilyPill(scent)),
+                      Positioned(top: 10, left: 10, right: 10, child: Align(alignment: Alignment.topLeft, child: FamilyPill(scent))),
                     ],
                   ),
                 ),
@@ -840,15 +965,19 @@ class IndigoPanel extends StatelessWidget {
   final double patternOpacity;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: radius,
-        child: ColoredBox(
-          color: color,
-          child: Stack(
-            children: [
-              Positioned.fill(child: AdirePattern(color: patternColor, opacity: patternOpacity)),
-              Padding(padding: padding, child: child),
-            ],
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        // While a panel is under the status bar, its text turns light; it turns dark again once the panel scrolls away.
+        value: SystemUiOverlayStyle.light,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: ColoredBox(
+            color: color,
+            child: Stack(
+              children: [
+                Positioned.fill(child: AdirePattern(color: patternColor, opacity: patternOpacity)),
+                Padding(padding: padding, child: child),
+              ],
+            ),
           ),
         ),
       );

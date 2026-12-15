@@ -37,16 +37,17 @@ class _DesignQaScreenState extends State<DesignQaScreen> {
     const tabs = ['Screens', 'Icons', 'Motion'];
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(children: [
           const AraTopBar(title: 'Design QA'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Row(children: [
-              for (final (i, t) in tabs.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                AraChip(t, selected: _tab == i, onTap: () => setState(() => _tab = i)),
-              ],
-            ]),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ChipScroller(children: [
+                for (final (i, t) in tabs.indexed) AraChip(t, selected: _tab == i, onTap: () => setState(() => _tab = i)),
+              ]),
+            ),
           ),
           Expanded(child: [const _ScreensIndex(), const _IconGrid(), const _MotionLab()][_tab]),
         ]),
@@ -119,14 +120,14 @@ class _ScreensIndex extends StatelessWidget {
         ('30 · Settings', () => const SettingsScreen()),
       ]),
       ('States', [
-        ('Empty bag', () => const Scaffold(body: SafeArea(child: EmptyBagState()))),
-        ('Loading', () => const Scaffold(body: SafeArea(child: CollectionSkeleton()))),
-        ('Offline', () => const Scaffold(body: SafeArea(child: OfflineState()))),
+        ('Empty bag', () => const Scaffold(body: SafeArea(child: SingleChildScrollView(child: EmptyBagState())))),
+        ('Loading', () => const Scaffold(body: SafeArea(child: SingleChildScrollView(child: CollectionSkeleton())))),
+        ('Offline', () => const Scaffold(body: SafeArea(child: SingleChildScrollView(child: OfflineState())))),
         ('Payment window closed', () => const PaymentClosedScreen()),
       ]),
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + homeInset(context)),
       children: [
         PaperCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -140,11 +141,10 @@ class _ScreensIndex extends StatelessWidget {
               onChanged: (v) => state.setTransferWindow(v ? const Duration(seconds: 20) : const Duration(minutes: 30)),
             ),
             const SizedBox(height: 12),
-            Wrap(spacing: 8, children: [
+            ChipWrap(children: [
               for (final c in City.values) AraChip(c.label, selected: state.city == c, onTap: () => state.setCity(c)),
             ]),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            ChipWrap(children: [
               AraChip('Fill bag', glyph: AraGlyph.bag, onTap: () {
                 if (state.bagEmpty) {
                   state.addBottle('eko', Volume.ml50);
@@ -198,7 +198,7 @@ class _IconGridState extends State<_IconGrid> {
           const SizedBox(width: 8),
           AraChip('On indigo', selected: _dark, onTap: () => setState(() => _dark = true)),
           Expanded(
-            child: Slider(value: _size, min: 20, max: 48, divisions: 7, label: '${_size.round()} px', onChanged: (v) => setState(() => _size = v)),
+            child: Slider.adaptive(activeColor: AraColors.laterite, value: _size, min: 20, max: 48, divisions: 7, label: '${_size.round()} px', onChanged: (v) => setState(() => _size = v)),
           ),
         ]),
       ),
@@ -206,11 +206,11 @@ class _IconGridState extends State<_IconGrid> {
         child: Container(
           color: _dark ? AraColors.ink : AraColors.ivory,
           child: GridView.count(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + homeInset(context)),
             crossAxisCount: 4,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 0.85,
+            childAspectRatio: 0.85 / textGrowth(context),
             children: [
               for (final g in AraGlyph.values)
                 Container(
@@ -280,7 +280,7 @@ class _MotionLabState extends State<_MotionLab> {
   Widget build(BuildContext context) {
     final eko = scentById('eko');
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + homeInset(context)),
       children: [
         _card('01', 'Seal', '1100 ms emphasized curve, glint 600 ms after · reverse stamp on Order confirmed.',
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -325,7 +325,7 @@ class _MotionLabState extends State<_MotionLab> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const AraIcon(AraGlyph.sun, size: 40, color: AraColors.brassLight),
                   Text('${_temp.round()}°C', style: AraType.serif(40, color: AraColors.ivory)),
-                  SizedBox(width: 220, child: Slider(value: _temp, min: 22, max: 36, onChanged: (v) => setState(() => _temp = v))),
+                  SizedBox(width: 220, child: Slider.adaptive(activeColor: AraColors.laterite, value: _temp, min: 22, max: 36, onChanged: (v) => setState(() => _temp = v))),
                 ]),
               ),
             ])),

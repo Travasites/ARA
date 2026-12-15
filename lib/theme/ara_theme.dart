@@ -1,5 +1,9 @@
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../motion/page_transitions.dart';
 
 /// ÀRÀ palette: after-dark Lagos. Values match the design canvas brand board.
 abstract final class AraColors {
@@ -103,7 +107,23 @@ abstract final class AraRadii {
   static const sheet = BorderRadius.vertical(top: Radius.circular(28));
 }
 
-ThemeData araTheme() {
+/// True on iPhone, iPad and Mac, and wherever Device Preview is simulating one.
+bool isApple(BuildContext context) => _isApple(Theme.of(context).platform);
+
+bool _isApple(TargetPlatform p) => p == TargetPlatform.iOS || p == TargetPlatform.macOS;
+
+final _themes = <TargetPlatform, ThemeData>{};
+
+/// The ÀRÀ theme for [platform] (the current one by default). Built once per platform and read on every
+/// app build, so Device Preview can switch between an iPhone and an Android phone. ÀRÀ has one, light look.
+ThemeData araTheme([TargetPlatform? platform]) {
+  final p = platform ?? defaultTargetPlatform;
+  return _themes.putIfAbsent(p, () => _buildTheme(p));
+}
+
+ThemeData _buildTheme(TargetPlatform platform) {
+  // The published website keeps the ÀRÀ fade in every browser: Safari on iPhone has its own edge swipe.
+  const website = kIsWeb && kReleaseMode;
   const scheme = ColorScheme.light(
     primary: AraColors.ink,
     onPrimary: AraColors.ivory,
@@ -119,11 +139,16 @@ ThemeData araTheme() {
   );
   final base = ThemeData(
     useMaterial3: true,
+    platform: platform,
     colorScheme: scheme,
     scaffoldBackgroundColor: AraColors.ivory,
     fontFamily: AraType.ui,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: Colors.transparent,
+    highlightColor: _isApple(platform) ? AraColors.ink.withValues(alpha: 0.05) : Colors.transparent,
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      for (final p in TargetPlatform.values)
+        p: _isApple(p) && !website ? const CupertinoPageTransitionsBuilder() : const AraPageTransitionsBuilder(),
+    }),
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: AraColors.ink, displayColor: AraColors.ink),
