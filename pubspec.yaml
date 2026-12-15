@@ -5,7 +5,7 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  flutter: ">=3.47.0"
 
 # Front end only: the app uses the Flutter SDK and nothing else.
 # Icons, the bottle, the wax seal and every animation are drawn in code.

@@ -4,6 +4,11 @@ analyzer:
     strict-raw-types: true
   errors:
     deprecated_member_use: info
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 linter:
   rules:
