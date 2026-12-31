@@ -67,7 +67,7 @@ class DeliveryScreen extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: 10),
-                AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () {}),
+                AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () => showNote(context, 'Adds another address in the live app.')),
                 const SizedBox(height: 26),
                 const Eyebrow('When'),
                 const SizedBox(height: 10),

@@ -60,6 +60,7 @@ class _PressScaleState extends State<PressScale> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
     return Semantics(
+      container: widget.isButton, // its own stop for screen readers, so Back isn't read as part of the page title
       button: widget.isButton,
       enabled: enabled,
       selected: widget.selected,

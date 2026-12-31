@@ -15,13 +15,14 @@ const _platform = String.fromEnvironment('ARA_PLATFORM');
 
 void main() {
   // Must come before anything that creates the widgets binding. Does nothing in release builds.
-  DevicePreview.enable(enabled: !kReleaseMode);
+  // In a debug browser, add ?frame=off to the address to fill the window instead of showing a phone.
+  DevicePreview.enable(enabled: !kReleaseMode && Uri.base.queryParameters['frame'] != 'off');
   if (kDebugMode && _platform == 'ios') {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
   }
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   runApp(AraApp(state: AppState()));
   if (DevicePreview.maybeController case final preview?) {
-    unawaited(preview.applyPreset(DevicePresets.iPhone16Pro));
+    unawaited(preview.applyPreset(DevicePresets.iPhone17ProMax));
   }
 }

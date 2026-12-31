@@ -16,9 +16,6 @@ import 'nav.dart';
 class TabShell extends StatelessWidget {
   const TabShell({super.key});
 
-  /// Target for the Mist animation when Add to bag is pressed from a tab.
-  static final GlobalKey bagTabKey = GlobalKey(debugLabel: 'bag-tab');
-
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -52,11 +49,11 @@ class AraTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(int i, AraGlyph g, String label, {Key? iconKey, int badge = 0}) {
+    Widget tab(int i, AraGlyph g, String label, {int badge = 0}) {
       final on = index == i;
       final icon = AraIconAccent(
         color: on ? AraColors.lagoon : AraColors.brass,
-        child: AraIcon(g, key: iconKey, size: 24, color: on ? AraColors.ink : AraColors.stone, strokeWidth: on ? 1.6 : 1.5),
+        child: AraIcon(g, size: 24, color: on ? AraColors.ink : AraColors.stone, strokeWidth: on ? 1.6 : 1.5),
       );
       return Expanded(
         child: PressScale(
@@ -127,7 +124,7 @@ class AraTabBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                tab(Tabs.bag, AraGlyph.bag, 'Bag', iconKey: TabShell.bagTabKey, badge: bagCount),
+                tab(Tabs.bag, AraGlyph.bag, 'Bag', badge: bagCount),
                 tab(Tabs.me, AraGlyph.me, 'Me'),
                 const SizedBox(width: 8),
               ],

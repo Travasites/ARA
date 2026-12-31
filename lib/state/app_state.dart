@@ -379,6 +379,13 @@ class AppState extends ChangeNotifier {
       };
   String get landmark => 'Blue gate after the pharmacy';
 
+  /// The part of town in [addressLines], short enough for a certificate.
+  String get area => switch (_city) {
+        City.lagos => 'Lekki',
+        City.accra => 'East Legon',
+        City.nairobi => 'Westlands',
+      };
+
   int _paymentIndex = 0;
   int get paymentIndex => _paymentIndex;
   List<PayMethod> get payMethods => PayMethod.forCity(_city);
@@ -500,9 +507,9 @@ class AppState extends ChangeNotifier {
     final known = _certificates.where((c) => normaliseSerial(c.serial) == s);
     if (known.isNotEmpty) return VerifyResult(VerifyOutcome.genuineAgain, known.first);
     if (s == 'AR7KQ2M9') {
-      return const VerifyResult(
+      return VerifyResult(
         VerifyOutcome.genuineFirst,
-        Certificate(serial: 'ÀR7K-Q2M9', scentId: 'eko', volume: Volume.ml50, batch: 'EKD-26-11', filled: 'November 2026, Lagos', firstVerified: 'Today, 6:42 pm · Lekki'),
+        Certificate(serial: 'ÀR7K-Q2M9', scentId: 'eko', volume: Volume.ml50, batch: 'EKD-26-11', filled: 'November 2026, Lagos', firstVerified: 'Today, 6:42 pm · $area'),
       );
     }
     if (s == 'AR3PX8L1') {

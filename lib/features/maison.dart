@@ -321,7 +321,8 @@ class StoryScreen extends StatelessWidget {
             patternColor: AraColors.ivory,
             patternOpacity: 0.12,
             radius: BorderRadius.zero,
-            child: ConstrainedBox(
+            child: Container(
+              width: double.infinity,
               constraints: BoxConstraints(minHeight: 470 + top),
               child: Stack(alignment: Alignment.bottomLeft, children: [
                 Positioned(right: 24, bottom: -14, child: RiseIn(child: AraBottle(s, height: 250, shadow: false))),
@@ -344,7 +345,7 @@ class StoryScreen extends StatelessWidget {
                   child: Row(children: [
                     IconTap(AraGlyph.back, label: 'Back', color: AraColors.ivory, onTap: () => Navigator.of(context).maybePop()),
                     const Spacer(),
-                    IconTap(AraGlyph.share, label: 'Share', color: AraColors.ivory, onTap: () {}),
+                    IconTap(AraGlyph.share, label: 'Share', color: AraColors.ivory, onTap: () => showNote(context, 'Shares this story in the live app.')),
                   ]),
                 ),
               ]),

@@ -179,6 +179,42 @@ void main() {
     }
   });
 
+  testWidgets('screen readers get Back on its own, not merged with the page title', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(tester, const WelcomeScreen());
+    await tester.tap(find.textContaining('CONTINUE IN'));
+    await settle(tester);
+    expect(tester.getSize(find.bySemanticsLabel('Back')), const Size(44, 44));
+    expect(tester.getSemantics(find.bySemanticsLabel('Back')).rect.size, const Size(44, 44));
+    semantics.dispose();
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets('a guest can sign in from Me and land back in the app, Reduce motion ${reduced ? 'on' : 'off'}', variant: iOS, (tester) async {
+      final state = AppState()
+        ..setFlag('app.reduceMotion', reduced)
+        ..tab.value = 3;
+      await pumpScreen(tester, const TabShell(), state: state);
+      await tester.tap(find.text('Sign in to keep your certificates'));
+      await settle(tester);
+      await tester.tap(find.text('Continue with Apple'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(AraTabBar), findsOneWidget);
+      expect(state.signedIn, isTrue);
+    });
+  }
+
+  testWidgets('the added-to-bag toast leaves by itself', variant: iOS, (tester) async {
+    await pumpScreen(tester, const ProductScreen(scentId: 'eko'));
+    await tester.tap(find.textContaining('ADD TO BAG'));
+    await settle(tester);
+    expect(find.text('View bag'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.text('View bag'), findsNothing);
+  });
+
   testWidgets('text follows the phone up to 200%, and tab labels stop at 130%', variant: iOS, (tester) async {
     await pumpScreen(tester, const TabShell(), textScale: 3);
     double scaleAt(Finder f) => MediaQuery.textScalerOf(tester.element(f)).scale(10) / 10;

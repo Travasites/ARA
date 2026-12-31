@@ -17,6 +17,11 @@ const double kTapTarget = 44;
 /// Space to add at the end of a full-screen list so its last item stops above the home indicator.
 double homeInset(BuildContext context) => MediaQuery.paddingOf(context).bottom;
 
+/// Shows a short toast, replacing any toast already up.
+void showNote(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(text)));
+
 /// How much bigger text is than the design size: 1.0 at the default setting, up to 2.0.
 double textGrowth(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) / 14;
 

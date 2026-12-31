@@ -39,6 +39,7 @@ class _ProductScreenState extends State<ProductScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
+          persist: false, // Flutter keeps toasts with an action on screen by default; this one would cover Checkout
           content: Text('${s.name} ${v.label} added to your bag'),
           action: SnackBarAction(label: 'View bag', textColor: AraColors.brassLight, onPressed: () => Nav.goTab(context, Tabs.bag)),
         ));
@@ -71,7 +72,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   color: saved ? AraColors.laterite : AraColors.brass,
                   child: IconTap(AraGlyph.heart, label: saved ? 'Remove from wishlist' : 'Save to wishlist', color: saved ? AraColors.laterite : null, onTap: () => state.toggleSaved(s.id)),
                 ),
-                IconTap(AraGlyph.share, label: 'Share', onTap: () {}),
+                IconTap(AraGlyph.share, label: 'Share', onTap: () => showNote(context, 'Shares this scent in the live app.')),
                 BagBadge(
                   count: state.bagCount,
                   offset: const Offset(2, 2),

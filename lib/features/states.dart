@@ -30,7 +30,7 @@ class EmptyBagState extends StatelessWidget {
         const SizedBox(height: 24),
         AraButton('Try a sample', kind: AraButtonKind.primary, onPressed: () => Nav.push<void>(context, const DiscoverySetScreen(), name: '/discovery')),
         const SizedBox(height: 10),
-        AraButton('Browse the collection', kind: AraButtonKind.subtle, onPressed: () => AppScope.read(context).tab.value = Tabs.shop),
+        AraButton('Browse the collection', kind: AraButtonKind.subtle, onPressed: () => Nav.goTab(context, Tabs.shop)),
       ]),
     );
   }

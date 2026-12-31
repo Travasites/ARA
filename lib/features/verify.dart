@@ -148,7 +148,7 @@ class CertificateScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            AraTopBar(title: 'Certificate', trailing: [IconTap(AraGlyph.share, label: 'Share certificate', onTap: () {})]),
+            AraTopBar(title: 'Certificate', trailing: [IconTap(AraGlyph.share, label: 'Share certificate', onTap: () => showNote(context, 'Shares this certificate in the live app.'))]),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(children: [

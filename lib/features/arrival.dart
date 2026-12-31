@@ -207,7 +207,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     keyboardType: TextInputType.phone,
                     prefix: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 8),
-                      child: Text(city.dialCode, style: AraType.sans(15, weight: FontWeight.w600)),
+                      child: Align(widthFactor: 1, child: Text(city.dialCode, style: AraType.sans(15, weight: FontWeight.w600))),
                     ),
                   ),
                   const SizedBox(height: 8),
