@@ -41,6 +41,9 @@ abstract final class AraType {
   static const display = 'BodoniModa';
   static const ui = 'Manrope';
 
+  /// The ₦ and ₵ signs, which neither family has.
+  static const symbols = 'AraSymbols', symbolsSerif = 'AraSymbolsSerif';
+
   static TextStyle serif(
     double size, {
     FontWeight weight = FontWeight.w500,
@@ -51,6 +54,7 @@ abstract final class AraType {
   }) =>
       TextStyle(
         fontFamily: display,
+        fontFamilyFallback: const [symbolsSerif, symbols],
         fontSize: size,
         fontWeight: weight,
         fontStyle: italic ? FontStyle.italic : FontStyle.normal,
@@ -73,6 +77,7 @@ abstract final class AraType {
   }) =>
       TextStyle(
         fontFamily: ui,
+        fontFamilyFallback: const [symbols],
         fontSize: size,
         fontWeight: weight,
         fontVariations: [FontVariation('wght', weight.value.toDouble())],
@@ -143,6 +148,7 @@ ThemeData _buildTheme(TargetPlatform platform) {
     colorScheme: scheme,
     scaffoldBackgroundColor: AraColors.ivory,
     fontFamily: AraType.ui,
+    fontFamilyFallback: const [AraType.symbols],
     splashFactory: NoSplash.splashFactory,
     highlightColor: _isApple(platform) ? AraColors.ink.withValues(alpha: 0.05) : Colors.transparent,
     pageTransitionsTheme: PageTransitionsTheme(builders: {

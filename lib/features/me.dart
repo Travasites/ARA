@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/nav.dart';
 import '../data/catalog.dart';
 import '../data/city.dart';
+import '../data/photo_credits.dart';
 import '../motion/press_scale.dart';
 import '../motion/routes.dart';
 import '../motion/signature.dart';
@@ -23,27 +24,54 @@ import 'states.dart';
 import 'verify.dart';
 
 /// Opens the concierge sheet from any screen.
-void showConcierge(BuildContext context) => showAraSheet<void>(context, (_) => const _ConciergeSheet(), heightFactor: 0.5);
+void showConcierge(BuildContext context) => showAraSheet<void>(context, (_) => const _ConciergeSheet(), heightFactor: 0.7);
 
-class _ConciergeSheet extends StatelessWidget {
+class _ConciergeSheet extends StatefulWidget {
   const _ConciergeSheet();
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-        child: FillOrScroll(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  State<_ConciergeSheet> createState() => _ConciergeSheetState();
+}
+
+class _ConciergeSheetState extends State<_ConciergeSheet> {
+  static const _answers = [
+    ('Can I change my delivery?', 'You can change the address and time until you place the order. After that, leave a note for the rider at checkout on your next order, or give the rider your hand-over code when they arrive.'),
+    ('How do I know my bottle is real?', 'Every bottle has a serial under the cap. Open Verify, scan or type it, and the certificate is saved to your account.'),
+    ('Can I return a bottle?', 'Yes, within 14 days if the seal is unbroken. Open the order and choose Return. We collect it from you.'),
+    ('Which scent suits the heat?', 'Zobo Silk and Harbour Salt stay light from morning to late afternoon. Start with a 2 ml sample: its price comes off a full bottle within 30 days.'),
+  ];
+  int? _open = 0;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        children: [
           const SerifTitle('Concierge', size: 28),
           const SizedBox(height: 8),
-          const BodyText('Real people at the maison, 9 am – 9 pm daily. Change a delivery time, ask about a scent, or check a bottle.'),
-          const SizedBox(height: 18),
-          const InfoStrip(glyph: AraGlyph.clock, child: Text('Usual reply time: under 10 minutes.')),
-          const SizedBox(height: 16),
-          const Spacer(),
-          AraButton('Chat on WhatsApp', glyph: AraGlyph.chat, onPressed: () {
-            Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opens the concierge chat in WhatsApp in the live app.')));
-          }),
-        ])),
+          const BodyText('Answers to what customers ask us most.'),
+          const SizedBox(height: 14),
+          for (final (i, (q, a)) in _answers.indexed)
+            Semantics(
+              expanded: _open == i,
+              child: PressScaleRow(
+                label: _open == i ? '$q $a' : q,
+                minHeight: 56,
+                onTap: () => setState(() => _open = _open == i ? null : i),
+                child: Container(
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AraColors.line))),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text(q, style: AraType.sans(15, weight: FontWeight.w700))),
+                      const SizedBox(width: 12),
+                      AraIcon(_open == i ? AraGlyph.minus : AraGlyph.plus, size: 18, color: AraColors.stone),
+                    ]),
+                    if (_open == i) ...[const SizedBox(height: 8), BodyText(a, size: 14)],
+                  ]),
+                ),
+              ),
+            ),
+        ],
       );
 }
 
@@ -139,7 +167,6 @@ class TrackingScreen extends StatelessWidget {
                         Text('Insulated box · heat-safe', style: AraType.sans(12.5, color: AraColors.stone)),
                       ]),
                     ),
-                    IconTap(AraGlyph.phoneOk, label: 'Call rider', background: AraColors.ivory, onTap: stage >= 2 ? () => showNote(context, 'Calls your rider in the live app.') : null),
                   ]),
                 ),
                 const SizedBox(height: 10),
@@ -191,7 +218,7 @@ class TrackingScreen extends StatelessWidget {
                 if (stage < 3 && !state.live)
                   AraButton('Demo: next stage', kind: AraButtonKind.quiet, upper: false, fontSize: 12.5, height: 40, onPressed: state.advanceActiveOrder),
                 const SizedBox(height: 8),
-                LinkRow(glyph: AraGlyph.chat, title: 'Concierge on WhatsApp', subtitle: 'Change the time, add a note, ask anything', onTap: () => showConcierge(context)),
+                LinkRow(glyph: AraGlyph.chat, title: 'Concierge', subtitle: 'Delivery, returns and checking a bottle', onTap: () => showConcierge(context)),
               ]),
             ),
           ),
@@ -248,7 +275,7 @@ class MeScreen extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Semantics(header: true, child: Text(state.displayName, style: AraType.serif(26, color: AraColors.ivory))),
-                  Text(state.signedIn ? '${city.label} · member since 2026' : '${city.label} · browsing as a guest', style: AraType.sans(13, color: AraColors.mist)),
+                  Text(state.signedIn ? '${city.label} · member' : '${city.label} · browsing as a guest', style: AraType.sans(13, color: AraColors.mist)),
                 ]),
               ),
               IconTap(AraGlyph.gear, label: 'Settings', color: AraColors.ivory, onTap: () => Nav.push<void>(context, const SettingsScreen(), name: '/settings')),
@@ -312,12 +339,12 @@ class MeScreen extends StatelessWidget {
               LinkRow(glyph: AraGlyph.pin, title: 'Addresses', subtitle: 'Home, Office', onTap: () => Nav.push<void>(context, const DeliveryScreen(), name: '/delivery'))
             else if (state.signedIn)
               LinkRow(glyph: AraGlyph.pin, title: 'Delivery address', subtitle: state.addressLines.isEmpty ? 'Add where we should deliver' : state.addressLines.replaceAll('\n', ', '), onTap: () => editAddress(context)),
-            LinkRow(glyph: AraGlyph.card, title: 'Payment methods', subtitle: 'Saved by our payment partner, never by ÀRÀ', onTap: () => Nav.push<void>(context, const PaymentScreen(), name: '/payment')),
+            LinkRow(glyph: AraGlyph.card, title: 'Payment methods', subtitle: 'The ways you can pay in ${state.city.label}', onTap: () => Nav.push<void>(context, const PaymentScreen(), name: '/payment')),
             LinkRow(glyph: AraGlyph.bell, title: 'Restock & new-scent alerts', subtitle: '${['alert.restock', 'alert.new', 'alert.price', 'alert.events'].where(state.flag).length} on',
                 onTap: () => Nav.push<void>(context, const WishlistScreen(), name: '/wishlist')),
-            LinkRow(glyph: AraGlyph.chat, title: 'Concierge', subtitle: 'WhatsApp, 9 am – 9 pm daily', onTap: () => showConcierge(context)),
+            LinkRow(glyph: AraGlyph.chat, title: 'Concierge', subtitle: 'Answers on delivery, returns and scents', onTap: () => showConcierge(context)),
             LinkRow(glyph: AraGlyph.returns, title: 'Help & returns', subtitle: 'Returns for sealed bottles within 14 days', onTap: () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
-            LinkRow(glyph: AraGlyph.gear, title: 'Settings', subtitle: 'City, notifications, data saver', onTap: () => Nav.push<void>(context, const SettingsScreen(), name: '/settings')),
+            LinkRow(glyph: AraGlyph.gear, title: 'Settings', subtitle: 'City, notifications, privacy', onTap: () => Nav.push<void>(context, const SettingsScreen(), name: '/settings')),
             const SizedBox(height: 18),
             if (state.signedIn)
               AraButton('Sign out', kind: AraButtonKind.quiet, upper: false, onPressed: state.signOut),
@@ -356,7 +383,7 @@ class _CertificatesSheet extends StatelessWidget {
             label: '${scentById(c.scentId).name} ${c.volume.label}, serial ${c.serial}',
             onTap: () => Nav.push<void>(context, CertificateScreen(result: VerifyResult(VerifyOutcome.genuineAgain, c)), name: '/certificate'),
             child: Row(children: [
-              AraBottle(scentById(c.scentId), height: 56, label: false, shadow: false),
+              AraBottle(scentById(c.scentId), height: 56, shadow: false),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -662,18 +689,16 @@ class SettingsScreen extends StatelessWidget {
                 head('Region'),
                 LinkRow(glyph: AraGlyph.pin, title: 'City & currency', subtitle: '${city.label} · ${city.currencyName} (${city.symbol.trim()})',
                     onTap: () => showAraSheet<void>(context, (_) => const _CitySheet(), heightFactor: 0.62)),
-                LinkRow(glyph: AraGlyph.chat, title: 'Language', subtitle: 'English', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('More languages are planned.')))),
                 head('Notifications'),
                 ToggleRow(title: 'Order updates', subtitle: 'Packing, rider, delivery', value: state.flag('notify.orders'), onChanged: (v) => state.setFlag('notify.orders', v)),
                 ToggleRow(title: 'Restock alerts', subtitle: 'For your wishlist', value: state.flag('notify.restock'), onChanged: (v) => state.setFlag('notify.restock', v)),
                 ToggleRow(title: 'Offers', subtitle: 'Rare, and never more than weekly', value: state.flag('notify.offers'), onChanged: (v) => state.setFlag('notify.offers', v)),
                 head('App'),
-                ToggleRow(title: 'Data saver', subtitle: 'Lighter images on mobile data', value: state.flag('app.dataSaver'), onChanged: (v) => state.setFlag('app.dataSaver', v)),
                 ToggleRow(title: 'Reduce motion', subtitle: 'Use still versions of animations', value: state.flag('app.reduceMotion'), onChanged: (v) => state.setFlag('app.reduceMotion', v)),
-                ToggleRow(title: 'Face ID for payments', subtitle: 'Confirm before paying', value: state.flag('app.faceId'), onChanged: (v) => state.setFlag('app.faceId', v)),
                 head('Privacy'),
-                LinkRow(glyph: AraGlyph.certificate, title: 'Download my data', subtitle: 'Orders, certificates, addresses', onTap: () => showNote(context, 'Sends a copy of your data in the live app.')),
-                LinkRow(glyph: AraGlyph.lock, title: 'Privacy policy', onTap: () => showNote(context, 'Opens the privacy policy in the live app.')),
+                LinkRow(glyph: AraGlyph.certificate, title: 'Copy my data', subtitle: 'Orders, certificates, address', onTap: () => copyText(context, _myData(state), 'Your data is copied. Paste it into a note or an email.')),
+                LinkRow(glyph: AraGlyph.lock, title: 'Privacy', subtitle: 'What we keep and who can see it', onTap: () => Nav.push<void>(context, const PrivacyScreen(), name: '/privacy')),
+                LinkRow(glyph: AraGlyph.heart, title: 'Photo credits', subtitle: 'The photographers behind the pictures', onTap: () => Nav.push<void>(context, const CreditsScreen(), name: '/credits')),
                 // The gallery changes orders and bags with sample data, so it stays out of the live app.
                 if (!state.live) ...[
                   head('For the design team'),
@@ -705,7 +730,7 @@ class SettingsScreen extends StatelessWidget {
       final state = AppScope.read(context);
       try {
         await state.deleteAccount();
-        if (context.mounted) showNote(context, state.live ? 'Your account and its data are deleted.' : 'Demo: in the live app this deletes the account.');
+        if (context.mounted) showNote(context, state.live ? 'Your account and its data are deleted.' : 'Your account and its data are deleted.');
       } on AraFailure catch (f) {
         if (context.mounted) showNote(context, f.message);
       }
@@ -733,4 +758,83 @@ class _CitySheet extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Everything the account holds, as plain text.
+String _myData(AppState state) => [
+      'My ÀRÀ data',
+      if (state.addressLines.isNotEmpty) 'Address: ${state.addressLines.replaceAll('\n', ', ')}',
+      if (state.landmark.isNotEmpty) 'Landmark: ${state.landmark}',
+      if (state.phone.isNotEmpty) 'Phone: ${state.phone}',
+      '',
+      'Orders (${[...state.activeOrders, ...state.pastOrders].length})',
+      for (final o in [...state.activeOrders, ...state.pastOrders]) '${o.id}: ${o.summary}, ${money(o.total, o.city)}, ${o.placedLabel}',
+      '',
+      'Certificates (${state.certificates.length})',
+      for (final c in state.certificates) '${c.serial}: ${scentById(c.scentId).name} ${c.volume.label}',
+    ].join('\n');
+
+class _TextPage extends StatelessWidget {
+  const _TextPage({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: EdgeInsets.only(bottom: 24 + homeInset(context)),
+            children: [
+              AraTopBar(title: title),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class PrivacyScreen extends StatelessWidget {
+  const PrivacyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => _TextPage(title: 'Privacy', children: [
+        const SerifTitle('What we keep, and why', size: 28),
+        for (final (title, text) in const [
+          ('What we keep', 'Your name and email, the address and phone number you give us for delivery, your orders, your wishlist, and the bottles you verify.'),
+          ('Who can see it', 'You, and the ÀRÀ team that packs and delivers your orders. Other customers can never see your details or your orders.'),
+          ('Payments', 'ÀRÀ never stores card numbers or bank details.'),
+          ('Your choices', 'Copy your data or delete your account at any time in Settings. Deleting your account removes your details and your orders.'),
+          ('About this version', 'This is a demo store. The shared demo accounts are open to everyone who tries it, so don’t save a real address in them.'),
+        ]) ...[
+          const SizedBox(height: 22),
+          Text(title, style: AraType.sans(15, weight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          BodyText(text, size: 14.5),
+        ],
+      ]);
+}
+
+class CreditsScreen extends StatelessWidget {
+  const CreditsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => _TextPage(title: 'Photo credits', children: [
+        const BodyText('Cropped and resized from the originals. Our thanks to everyone who shares their work.'),
+        const SizedBox(height: 10),
+        for (final c in photoCredits)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AraColors.line))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c.photo, style: AraType.sans(14.5, weight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text('${c.by} · ${c.licence}', style: AraType.sans(12.5, color: AraColors.stone)),
+            ]),
+          ),
+      ]);
 }

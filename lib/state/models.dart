@@ -211,6 +211,9 @@ class Order {
     this.rowId,
     this.placedAt,
     this.lines = const [],
+    this.credit = 0,
+    this.deliveryFee = 0,
+    this.wrapFee = 0,
     this.customer,
   });
 
@@ -227,6 +230,9 @@ class Order {
     required List<OrderLine> lines,
     DateTime? deliveredAt,
     bool returnBooked = false,
+    int credit = 0,
+    int deliveryFee = 0,
+    int wrapFee = 0,
     OrderCustomer? customer,
   }) {
     final bottle = stage == OrderStage.delivered && lines.any((l) => l.isFullBottle);
@@ -247,6 +253,9 @@ class Order {
       returnWindowClosed: bottle && !open,
       returnBooked: returnBooked,
       lines: lines,
+      credit: credit,
+      deliveryFee: deliveryFee,
+      wrapFee: wrapFee,
       customer: customer,
     );
   }
@@ -267,6 +276,9 @@ class Order {
   final String? rowId;
   final DateTime? placedAt;
   final List<OrderLine> lines;
+
+  /// What makes [total] differ from the sum of [lines].
+  final int credit, deliveryFee, wrapFee;
   final OrderCustomer? customer;
 
   Order withStage(OrderStage s) => Order(
@@ -284,6 +296,9 @@ class Order {
         rowId: rowId,
         placedAt: placedAt,
         lines: lines,
+        credit: credit,
+        deliveryFee: deliveryFee,
+        wrapFee: wrapFee,
         customer: customer,
       );
 }

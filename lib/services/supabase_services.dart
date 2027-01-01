@@ -141,7 +141,7 @@ class _Catalogue implements CatalogueService {
       });
 }
 
-const _orderColumns = 'id,number,customer_name,customer_phone,city,status,total,slot,address,landmark,rider_note,gift,payment_method,'
+const _orderColumns = 'id,number,customer_name,customer_phone,city,status,total,credit,delivery_fee,wrap_fee,slot,address,landmark,rider_note,gift,payment_method,'
     'created_at,delivered_at,return_requested_at,order_items(item_id,name,quantity,unit_price)';
 
 Order _order(Map<String, dynamic> r) {
@@ -159,6 +159,9 @@ Order _order(Map<String, dynamic> r) {
       _ => OrderStage.confirmed,
     },
     total: r['total'] as int,
+    credit: r['credit'] as int,
+    deliveryFee: r['delivery_fee'] as int,
+    wrapFee: r['wrap_fee'] as int,
     slot: DeliverySlot.values.byName(r['slot'] as String),
     handOverCode: r['hand_over_code'] as String? ?? '',
     placedAt: at('created_at')!,

@@ -85,20 +85,17 @@ class _SealPainter extends CustomPainter {
 
 // ─────────────────────────────── Bottle ───────────────────────────────
 
-enum BottleFace { front, back }
-
-/// The ÀRÀ bottle: a squared glass block with a brass collar and a wax-seal cap.
-/// Drawn on a 124 × 220 grid and scaled to [height].
+/// The scent's bottle, as a product image. Every part of the app shows the bottle through this widget,
+/// so swapping `assets/bottles` for studio photos later changes it everywhere.
 class AraBottle extends StatelessWidget {
-  const AraBottle(this.scent, {super.key, this.height = 220, this.label = true, this.shadow = true, this.face = BottleFace.front});
+  const AraBottle(this.scent, {super.key, this.height = 220, this.shadow = true});
 
   final Scent scent;
   final double height;
-  final bool label;
   final bool shadow;
-  final BottleFace face;
 
   static const aspect = 124 / 220;
+  static String asset(String scentId) => 'assets/bottles/$scentId.webp';
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -107,98 +104,38 @@ class AraBottle extends StatelessWidget {
         child: SizedBox(
           width: height * aspect,
           height: height,
-          child: CustomPaint(painter: _BottlePainter(scent, label && face == BottleFace.front, shadow, face)),
+          child: Stack(fit: StackFit.expand, children: [
+            if (shadow) BottleShadow(height: height),
+            Image.asset(
+              asset(scent.id),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+              frameBuilder: (_, child, frame, sync) =>
+                  sync ? child : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 220), child: child),
+            ),
+          ]),
         ),
       );
 }
 
-class _BottlePainter extends CustomPainter {
-  _BottlePainter(this.scent, this.label, this.shadow, this.face);
-  final Scent scent;
-  final bool label, shadow;
-  final BottleFace face;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.height / 220);
-    if (shadow) {
-      canvas.drawOval(Rect.fromCenter(center: const Offset(62, 214), width: 92, height: 10),
-          Paint()..color = AraColors.ink.withValues(alpha: 0.14));
-    }
-    final glass = RRect.fromRectAndRadius(const Rect.fromLTWH(14, 62, 96, 146), const Radius.circular(12));
-    canvas.drawRRect(glass, Paint()..color = const Color(0x8CFFFFFF));
-    canvas.drawRRect(glass, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = AraColors.ink.withValues(alpha: 0.18));
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 80, 84, 122), const Radius.circular(8)),
-        Paint()..color = scent.liquid.withValues(alpha: 0.88));
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 80, 84, 10), const Radius.circular(4)),
-        Paint()..color = const Color(0x2EFFFFFF));
-    final hx = face == BottleFace.front ? 24.0 : 100.0;
-    canvas.drawLine(Offset(hx, 92), Offset(hx, 192),
-        Paint()..color = const Color(0x73FFFFFF)..strokeWidth = 3..strokeCap = StrokeCap.round);
-    if (label) {
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(34, 118, 56, 44), const Radius.circular(2)),
-          Paint()..color = AraColors.paper.withValues(alpha: 0.94));
-      final mark = _letter('ÀRÀ', AraType.serif(11, color: AraColors.ink, letterSpacing: 2.4));
-      _paintCentered(canvas, mark, const Offset(63.2, 136));
-      mark.dispose();
-      canvas.drawLine(const Offset(48, 142), const Offset(76, 142), Paint()..color = AraColors.brass..strokeWidth = 0.6);
-      final name = _letter(scent.name.toUpperCase(), AraType.sans(5.2, weight: FontWeight.w700, letterSpacing: 1, color: AraColors.ink));
-      _paintCentered(canvas, name, const Offset(62.5, 153));
-      name.dispose();
-    }
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(46, 44, 32, 20), const Radius.circular(3)), Paint()..color = AraColors.brass);
-    canvas.drawRect(const Rect.fromLTWH(46, 50, 32, 2), Paint()..color = AraColors.brassDeep);
-    canvas.drawPath(scallopPath(const Offset(62, 26), 23, bumps: 14, amp: 0.05), Paint()..color = AraColors.laterite);
-    canvas.drawCircle(const Offset(62, 26), 15.5, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = AraColors.brassLight);
-    final a = _letter('À', AraType.serif(17, color: AraColors.ivory));
-    _paintCentered(canvas, a, const Offset(62, 32.5));
-    a.dispose();
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_BottlePainter old) =>
-      old.scent.id != scent.id || old.label != label || old.shadow != shadow || old.face != face;
-}
-
-/// Side view of the bottle for the 3D turn: depth is 55% of the width.
-class BottleSide extends StatelessWidget {
-  const BottleSide(this.scent, {super.key, this.height = 220});
-  final Scent scent;
+/// The soft contact shadow where a bottle stands.
+class BottleShadow extends StatelessWidget {
+  const BottleShadow({super.key, required this.height});
   final double height;
-  static const aspect = 68 / 220;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: height * aspect,
-        height: height,
-        child: CustomPaint(painter: _SidePainter(scent.liquid)),
+  Widget build(BuildContext context) => Align(
+        alignment: const Alignment(0, 0.93),
+        child: Container(
+          width: height * AraBottle.aspect * 0.72,
+          height: height * 0.016,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height * 0.01),
+            boxShadow: [BoxShadow(color: AraColors.ink.withValues(alpha: 0.38), blurRadius: height * 0.03, spreadRadius: height * 0.002)],
+          ),
+        ),
       );
-}
-
-class _SidePainter extends CustomPainter {
-  _SidePainter(this.liquid);
-  final Color liquid;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.height / 220);
-    final glass = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 62, 52, 146), const Radius.circular(10));
-    canvas.drawRRect(glass, Paint()..color = const Color(0x8CFFFFFF));
-    canvas.drawRRect(glass, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = AraColors.ink.withValues(alpha: 0.18));
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(12, 80, 44, 122), const Radius.circular(7)),
-        Paint()..color = Color.lerp(liquid, AraColors.ink, 0.12)!.withValues(alpha: 0.9));
-    canvas.drawLine(const Offset(16, 92), const Offset(16, 192),
-        Paint()..color = const Color(0x59FFFFFF)..strokeWidth = 2.5..strokeCap = StrokeCap.round);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(22, 44, 24, 20), const Radius.circular(3)), Paint()..color = AraColors.brassDeep);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(30, 3, 8, 46), const Radius.circular(4)), Paint()..color = AraColors.laterite);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_SidePainter old) => old.liquid != liquid;
 }
 
 // ─────────────────────────────── Adire pattern ───────────────────────────────

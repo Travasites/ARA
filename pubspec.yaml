@@ -32,6 +32,9 @@ dependency_overrides:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/photos/
+    - assets/bottles/
   fonts:
     # Both families are variable fonts under the SIL Open Font License (see assets/fonts/OFL-*.txt).
     - family: BodoniModa
@@ -42,3 +45,10 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf
+    # Only the ₦ and ₵ signs (and dotted S), which the two families above do not have.
+    - family: AraSymbols
+      fonts:
+        - asset: assets/fonts/AraSymbols-Variable.ttf
+    - family: AraSymbolsSerif
+      fonts:
+        - asset: assets/fonts/AraSymbolsSerif.ttf

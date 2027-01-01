@@ -78,7 +78,7 @@ class BagScreen extends StatelessWidget {
                       decoration: BoxDecoration(color: AraColors.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: AraColors.line)),
                       alignment: Alignment.center,
                       child: line.kind == LineKind.bottle
-                          ? AraBottle(line.scent!, height: 88, label: false, shadow: false)
+                          ? AraBottle(line.scent!, height: 88, shadow: false)
                           : const AraIcon(AraGlyph.discovery, size: 40),
                     ),
                     const SizedBox(width: 14),
@@ -191,8 +191,25 @@ abstract final class CountUp {
   }
 }
 
-class _CodeEntrySheet extends StatelessWidget {
+class _CodeEntrySheet extends StatefulWidget {
   const _CodeEntrySheet();
+
+  @override
+  State<_CodeEntrySheet> createState() => _CodeEntrySheetState();
+}
+
+class _CodeEntrySheetState extends State<_CodeEntrySheet> {
+  final _code = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  // No codes have been issued yet, so none can be valid.
+  void _apply() => setState(() => _error = _code.text.trim().isEmpty ? 'Enter your code first.' : 'We don’t recognise this code. Check the card and try again.');
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -200,12 +217,13 @@ class _CodeEntrySheet extends StatelessWidget {
         child: ListView(children: [
           const SerifTitle('Gift card or code', size: 26),
           const SizedBox(height: 16),
-          const AraField(label: 'Code', hint: 'e.g. ARA-GIFT-2026', textCapitalization: TextCapitalization.characters, autofocus: true),
+          AraField(label: 'Code', hint: 'e.g. ARA-GIFT-2026', controller: _code, maxLength: 40, textCapitalization: TextCapitalization.characters, autofocus: true, onSubmitted: (_) => _apply()),
+          if (_error case final e?) ...[
+            const SizedBox(height: 10),
+            Semantics(liveRegion: true, child: Text(e, style: AraType.sans(13, weight: FontWeight.w600, color: AraColors.laterite))),
+          ],
           const SizedBox(height: 24),
-          AraButton('Apply', onPressed: () {
-            Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Codes are checked at payment in the live app.')));
-          }),
+          AraButton('Apply', onPressed: _apply),
         ]),
       );
 }

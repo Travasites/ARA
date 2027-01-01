@@ -24,6 +24,8 @@ Future<void> loadAraFonts() async {
   const families = {
     'BodoniModa': ['assets/fonts/BodoniModa-Variable.ttf', 'assets/fonts/BodoniModa-Italic-Variable.ttf'],
     'Manrope': ['assets/fonts/Manrope-Variable.ttf'],
+    'AraSymbols': ['assets/fonts/AraSymbols-Variable.ttf'],
+    'AraSymbolsSerif': ['assets/fonts/AraSymbolsSerif.ttf'],
   };
   for (final entry in families.entries) {
     final loader = FontLoader(entry.key);
@@ -170,6 +172,8 @@ final Map<String, Widget Function(AppState)> allScreens = {
   '28 Orders & returns': (_) => const OrdersScreen(),
   '29 Wishlist & alerts': (_) => const WishlistScreen(),
   '30 Settings': (_) => const SettingsScreen(),
+  '30 Privacy': (_) => const PrivacyScreen(),
+  '30 Photo credits': (_) => const CreditsScreen(),
   '31 Empty bag': (s) {
     s.placeOrder();
     return const Scaffold(body: BagScreen());

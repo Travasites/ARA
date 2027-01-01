@@ -16,9 +16,9 @@ import 'shop.dart';
 
 /// Today's weather line per city. PLACEHOLDER: wire to a weather source later.
 ({double temp, String line, String scentId, String advice}) todayFor(City city) => switch (city) {
-      City.lagos => (temp: 33.0, line: 'Today in Lagos · 33°C, humid', scentId: 'harbour', advice: 'Fresh aquatics stay bright in the heat.'),
-      City.accra => (temp: 31.0, line: 'Today in Accra · 31°C, sunny', scentId: 'zobo', advice: 'Tart florals stay light through the afternoon.'),
-      City.nairobi => (temp: 24.0, line: 'Today in Nairobi · 24°C, showers', scentId: 'rain', advice: 'Green tea and first rain suit a cool, wet day.'),
+      City.lagos => (temp: 33.0, line: 'A typical day in Lagos · 33°C, humid', scentId: 'harbour', advice: 'Fresh aquatics stay bright in the heat.'),
+      City.accra => (temp: 31.0, line: 'A typical day in Accra · 31°C, sunny', scentId: 'zobo', advice: 'Tart florals stay light through the afternoon.'),
+      City.nairobi => (temp: 24.0, line: 'A typical day in Nairobi · 24°C, showers', scentId: 'rain', advice: 'Green tea and first rain suit a cool, wet day.'),
     };
 
 // ─────────────────────────────── 4 · Maison home ───────────────────────────────
@@ -53,6 +53,7 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: IndigoPanel(
+              photo: 'hero_lagos',
               child: Container(
                 width: double.infinity,
                 constraints: const BoxConstraints(minHeight: 470),
@@ -276,23 +277,14 @@ class _StoryTeaser extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IndigoPanel(
-              color: AraColors.hibiscus,
-              patternColor: AraColors.ivory,
-              patternOpacity: 0.12,
-              radius: AraRadii.card,
-              child: SizedBox(
-                height: 200,
-                width: double.infinity,
-                child: Stack(children: [
-                  Positioned(right: 20, bottom: -10, child: AraBottle(scentById('zobo'), height: 190, label: false, shadow: false)),
-                ]),
-              ),
+            const ClipRRect(
+              borderRadius: AraRadii.card,
+              child: AraPhoto('story_zobo', width: double.infinity, height: 210, alignment: Alignment(0, 0.2)),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 14, 4, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Eyebrow('Materials · 4 min read', color: AraColors.brassText),
+                Eyebrow('Materials · 1 min read', color: AraColors.brassText),
                 SizedBox(height: 6),
                 SerifTitle('The hibiscus behind Zobo Silk, from the market to the bottle', size: 21, height: 1.25),
               ]),
@@ -318,19 +310,17 @@ class StoryScreen extends StatelessWidget {
         children: [
           IndigoPanel(
             color: AraColors.hibiscus,
-            patternColor: AraColors.ivory,
-            patternOpacity: 0.12,
+            photo: 'story_zobo',
             radius: BorderRadius.zero,
             child: Container(
               width: double.infinity,
               constraints: BoxConstraints(minHeight: 470 + top),
               child: Stack(alignment: Alignment.bottomLeft, children: [
-                Positioned(right: 24, bottom: -14, child: RiseIn(child: AraBottle(s, height: 250, shadow: false))),
                 // The title sits at the bottom and pushes the panel taller when the text is large.
                 Padding(
                   padding: EdgeInsets.fromLTRB(24, top + 60, 24, 30),
                   child: const SizedBox(
-                    width: 190,
+                    width: 300,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Eyebrow('Materials', color: Color(0xFFF1C9D3)),
                       SizedBox(height: 10),
@@ -345,7 +335,7 @@ class StoryScreen extends StatelessWidget {
                   child: Row(children: [
                     IconTap(AraGlyph.back, label: 'Back', color: AraColors.ivory, onTap: () => Navigator.of(context).maybePop()),
                     const Spacer(),
-                    IconTap(AraGlyph.share, label: 'Share', color: AraColors.ivory, onTap: () => showNote(context, 'Shares this story in the live app.')),
+                    IconTap(AraGlyph.share, label: 'Share', color: AraColors.ivory, onTap: () => copyText(context, 'The hibiscus behind Zobo Silk, a story from ÀRÀ. $araLink', 'Copied. Paste it into any chat to share this story.')),
                   ]),
                 ),
               ]),
@@ -356,7 +346,7 @@ class StoryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('By the ÀRÀ perfume studio · 4 min read', style: AraType.sans(12.5, color: AraColors.stone)),
+                Text('By the ÀRÀ perfume studio · 1 min read', style: AraType.sans(12.5, color: AraColors.stone)),
                 const SizedBox(height: 20),
                 Text(
                   'Zobo is the deep-red hibiscus drink sold chilled on every Lagos street. We wanted its tart, cooling brightness in a perfume.',

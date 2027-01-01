@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../motion/routes.dart';
 import '../state/app_state.dart';
@@ -32,6 +32,7 @@ abstract final class Nav {
 
   /// Returns to the tabbed app (wherever you are) and selects [tab].
   static void goTab(BuildContext context, int tab) {
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // it would cover the next screen
     AppScope.read(context).tab.value = tab;
     Navigator.of(context).popUntil((r) => r.settings.name == shellName || r.isFirst);
   }

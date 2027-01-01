@@ -19,15 +19,18 @@ import 'states.dart';
 /// Filters chosen in the Filters sheet.
 @immutable
 class ShopFilter {
-  const ShopFilter({this.families = const {}, this.moments = const {}, this.samplesOnly = false});
+  const ShopFilter({this.families = const {}, this.moments = const {}, this.sizes = const {}, this.samplesOnly = false});
   final Set<String> families;
   final Set<String> moments;
+
+  /// Sizes the scent must have in stock.
+  final Set<Volume> sizes;
   final bool samplesOnly;
 
-  bool get isEmpty => families.isEmpty && moments.isEmpty;
+  bool get isEmpty => families.isEmpty && moments.isEmpty && sizes.isEmpty;
 
   bool matches(Scent s) =>
-      (families.isEmpty || families.any(s.traits.contains)) && (moments.isEmpty || moments.any(s.traits.contains));
+      (families.isEmpty || families.any(s.traits.contains)) && (moments.isEmpty || moments.any(s.traits.contains)) && !sizes.any((v) => s.soldOut.contains(v.label));
 }
 
 const _familyOptions = <String, String>{
@@ -221,11 +224,9 @@ class FiltersSheet extends StatefulWidget {
 class _FiltersSheetState extends State<FiltersSheet> {
   late final Set<String> _fam = {...widget.initial.families};
   late final Set<String> _mom = {...widget.initial.moments};
-  final Set<String> _occasion = {};
-  final Set<Volume> _sizes = {Volume.ml2};
-  RangeValues _price = const RangeValues(0, 1);
+  late final Set<Volume> _sizes = {...widget.initial.sizes};
 
-  ShopFilter get _current => ShopFilter(families: _fam, moments: _mom);
+  ShopFilter get _current => ShopFilter(families: _fam, moments: _mom, sizes: _sizes);
 
   Widget _group(String title, Iterable<String> items, bool Function(String) on, void Function(String) tap) => Padding(
         padding: const EdgeInsets.only(top: 11),
@@ -242,10 +243,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final city = AppScope.of(context).city;
     final count = catalog.where(_current.matches).length;
-    final lo = bottlePrice(city, Volume.ml2), hi = bottlePrice(city, Volume.ml100);
-    final pLo = (lo + (hi - lo) * _price.start).round(), pHi = (lo + (hi - lo) * _price.end).round();
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(22, 4, 10, 0),
@@ -260,19 +258,8 @@ class _FiltersSheetState extends State<FiltersSheet> {
           children: [
             _group('Family', _familyOptions.keys, (t) => _fam.contains(_familyOptions[t]), (t) => _flip(_fam, _familyOptions[t]!)),
             _group('Wears best', _momentOptions.keys, (t) => _mom.contains(_momentOptions[t]), (t) => _flip(_mom, _momentOptions[t]!)),
-            _group('Occasion', const ['Everyday', 'Work', 'Weddings', 'Nights out', 'Gifting'], _occasion.contains, (t) => _flip(_occasion, t)),
-            _group('Size', [for (final v in Volume.values) v == Volume.ml2 ? '2 ml sample' : (v == Volume.ml10 ? '10 ml travel' : v.label)],
+            _group('In stock in', [for (final v in Volume.values) v == Volume.ml2 ? '2 ml sample' : (v == Volume.ml10 ? '10 ml travel' : v.label)],
                 (t) => _sizes.any((v) => t.startsWith(v.label)), (t) => _flip(_sizes, Volume.values.firstWhere((v) => t.startsWith(v.label)))),
-            const SizedBox(height: 16),
-            Row(children: [
-              const Expanded(child: Eyebrow('Price')),
-              Text('${money(pLo, city)} – ${money(pHi, city)}', style: AraType.sans(13, weight: FontWeight.w700)),
-            ]),
-            RangeSlider(
-              values: _price,
-              onChanged: (v) => setState(() => _price = v),
-              semanticFormatterCallback: (v) => money((lo + (hi - lo) * v).round(), city),
-            ),
           ],
         ),
       ),
@@ -282,8 +269,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
             child: AraButton('Clear', kind: AraButtonKind.subtle, onPressed: () => setState(() {
                   _fam.clear();
                   _mom.clear();
-                  _occasion.clear();
-                  _price = const RangeValues(0, 1);
+                  _sizes.clear();
                 })),
           ),
           const SizedBox(width: 12),
@@ -404,7 +390,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             height: 60,
                             decoration: BoxDecoration(color: AraColors.paper, borderRadius: BorderRadius.circular(12)),
                             alignment: Alignment.center,
-                            child: AraBottle(s, height: 54, label: false, shadow: false),
+                            child: AraBottle(s, height: 54, shadow: false),
                           ),
                           const SizedBox(width: 14),
                           Expanded(

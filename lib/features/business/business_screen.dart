@@ -211,6 +211,9 @@ class BusinessOrderScreen extends StatelessWidget {
                       ],
                       section('Items', [
                         for (final l in o.lines) LineRow(l.qty > 1 ? '${l.name} × ${l.qty}' : l.name, money(l.unitPrice * l.qty, o.city)),
+                        if (o.wrapFee > 0) LineRow('Gift wrap', money(o.wrapFee, o.city)),
+                        if (o.deliveryFee > 0) LineRow('Delivery', money(o.deliveryFee, o.city)),
+                        if (o.credit > 0) LineRow('Sample credit', money(-o.credit, o.city)),
                         const Divider(height: 20, color: AraColors.line),
                         LineRow('Total', money(o.total, o.city), strong: true),
                       ]),

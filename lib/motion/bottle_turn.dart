@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
@@ -6,12 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/catalog.dart';
-import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
 import '../ui/art/art.dart';
 
-/// 06 · Bottle turn. The bottle is a four-faced prism: it follows the finger in
-/// 3D and springs (300/22) to the nearest face on release. Reduce motion: the
+/// 06 · Bottle turn. The bottle follows the finger through 24 rendered views, 15° apart,
+/// and springs (300/22) to the nearest of its four faces on release. Reduce motion: the
 /// face changes without the spring. Left/right arrow keys also turn it.
 class BottleTurn extends StatefulWidget {
   const BottleTurn({super.key, required this.scent, this.height = 340, this.onFace});
@@ -61,38 +61,44 @@ class BottleTurnState extends State<BottleTurn> with SingleTickerProviderStateMi
 
   @override
   void dispose() {
+    _stream?.removeListener(_onSheet);
+    _sheet?.dispose();
     _angle.dispose();
     super.dispose();
   }
 
-  Widget _face3d(double theta, int index, Widget child, double offset) {
-    final a = theta + index * _quarter;
-    if (math.cos(a) <= 0.02) return const SizedBox.shrink();
-    final m = Matrix4.identity()
-      ..setEntry(3, 2, 0.0011)
-      ..rotateY(a)
-      ..multiply(Matrix4.translationValues(0, 0, -offset));
-    final shade = (1 - math.cos(a)) * 0.22;
-    return Transform(
-      alignment: Alignment.center,
-      transform: m,
-      child: shade > 0.01
-          ? ColorFiltered(
-              colorFilter: ColorFilter.mode(AraColors.ink.withValues(alpha: shade), BlendMode.srcATop),
-              child: child,
-            )
-          : child,
-    );
+  ui.Image? _sheet;
+  ImageStream? _stream;
+  late final ImageStreamListener _onSheet = ImageStreamListener((info, _) {
+    if (!mounted) return info.dispose();
+    setState(() {
+      _sheet?.dispose();
+      _sheet = info.image;
+    });
+  }, onError: (_, _) {}); // without the views, the bottle still shows its front
+
+  void _loadSheet() {
+    _stream?.removeListener(_onSheet);
+    _stream = AssetImage('assets/bottles/${widget.scent.id}_turn.webp').resolve(createLocalImageConfiguration(context))..addListener(_onSheet);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadSheet();
+  }
+
+  @override
+  void didUpdateWidget(BottleTurn old) {
+    super.didUpdateWidget(old);
+    if (old.scent.id != widget.scent.id) _loadSheet();
   }
 
   @override
   Widget build(BuildContext context) {
     final h = widget.height;
     final w = h * AraBottle.aspect;
-    final d = h * BottleSide.aspect;
-    final front = RepaintBoundary(child: AraBottle(widget.scent, height: h, shadow: false));
-    final back = RepaintBoundary(child: AraBottle(widget.scent, height: h, shadow: false, face: BottleFace.back));
-    final side = RepaintBoundary(child: BottleSide(widget.scent, height: h));
+    final front = RepaintBoundary(child: AraBottle(widget.scent, height: h));
     return Semantics(
       label: '${widget.scent.name} bottle, face ${_face + 1} of 4',
       hint: 'Swipe left or right to turn the bottle',
@@ -118,37 +124,52 @@ class BottleTurnState extends State<BottleTurn> with SingleTickerProviderStateMi
           onHorizontalDragUpdate: (u) => _angle.value -= u.delta.dx * _radiansPerPixel,
           onHorizontalDragEnd: (e) => _settle(-e.velocity.pixelsPerSecond.dx * _radiansPerPixel),
           child: SizedBox(
-            width: math.max(w, d) * 1.25,
-            height: h + 16,
-            child: AnimatedBuilder(
-              animation: _angle,
-              builder: (context, _) {
-                final t = _angle.value;
-                return Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    Positioned(
-                      bottom: 0,
-                      child: Container(
-                        width: w * 0.74,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: AraColors.ink.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ),
-                    _face3d(t, 0, front, d * 0.38),
-                    _face3d(t, 1, side, w * 0.387),
-                    _face3d(t, 2, back, d * 0.38),
-                    _face3d(t, 3, side, w * 0.387),
-                  ],
-                );
-              },
+            width: w * 1.25,
+            height: h,
+            child: Center(
+              child: AnimatedBuilder(
+                animation: _angle,
+                builder: (context, _) {
+                  final view = (_angle.value / (2 * math.pi) * BottleViewPainter.count).round() % BottleViewPainter.count;
+                  final sheet = _sheet;
+                  if (view == 0 || sheet == null) return front;
+                  return SizedBox(
+                    width: w,
+                    height: h,
+                    child: Stack(fit: StackFit.expand, children: [
+                      BottleShadow(height: h),
+                      CustomPaint(painter: BottleViewPainter(sheet, view)),
+                    ]),
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// One view from a sheet of 24, six across and four down.
+class BottleViewPainter extends CustomPainter {
+  const BottleViewPainter(this.sheet, this.view);
+  final ui.Image sheet;
+  final int view;
+
+  static const count = 24, _across = 6;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = sheet.width / _across, h = sheet.height / (count / _across);
+    canvas.drawImageRect(
+      sheet,
+      Rect.fromLTWH(view % _across * w, view ~/ _across * h, w, h),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  @override
+  bool shouldRepaint(BottleViewPainter old) => old.view != view || old.sheet != sheet;
 }

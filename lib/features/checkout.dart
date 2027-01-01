@@ -184,7 +184,7 @@ class DeliveryScreen extends StatelessWidget {
                   ]),
                 ),
                 if (!state.live) const SizedBox(height: 10),
-                if (!state.live) AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () => showNote(context, 'Adds another address in the live app.')),
+                if (!state.live) AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () => showNote(context, 'You can save one address for now.')),
                 const SizedBox(height: 26),
                 const Eyebrow('When'),
                 const SizedBox(height: 10),
@@ -364,7 +364,7 @@ class ReviewScreen extends StatelessWidget {
                             decoration: BoxDecoration(color: AraColors.ivory, borderRadius: BorderRadius.circular(10)),
                             alignment: Alignment.center,
                             child: l.kind == LineKind.bottle
-                                ? AraBottle(l.scent!, height: 48, label: false, shadow: false)
+                                ? AraBottle(l.scent!, height: 48, shadow: false)
                                 : const AraIcon(AraGlyph.discovery, size: 26),
                           ),
                           const SizedBox(width: 12),
@@ -463,7 +463,7 @@ class _CardSheet extends StatelessWidget {
       child: ListView(children: [
         const SerifTitle('Pay by card', size: 26),
         const SizedBox(height: 6),
-        const BodyText('Demo build. In the live app these fields come from the payment partner, so ÀRÀ never handles card numbers.', size: 13),
+        const BodyText('Card details go to our payment partner. ÀRÀ never sees or stores your card number.', size: 13),
         const SizedBox(height: 18),
         // The live demo has no card fields, so nobody can type a real card number into it.
         if (state.live)
@@ -568,6 +568,7 @@ class PayTransferScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 BodyText('From any ${city.country == 'Nigeria' ? 'Nigerian' : ''} bank app. This account is only for this order.', align: TextAlign.center, size: 13.5),
                 const SizedBox(height: 20),
+                if (state.live) const Padding(padding: EdgeInsets.only(bottom: 14), child: _DemoPaymentNote()),
                 PaperCard(
                   padding: const EdgeInsets.fromLTRB(18, 4, 6, 4),
                   child: Column(children: [
@@ -576,7 +577,7 @@ class PayTransferScreen extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         Text('Bank', style: AraType.sans(12, color: AraColors.stone)),
-                        Text('[Partner bank]', style: AraType.sans(15, weight: FontWeight.w700)),
+                        Text('ÀRÀ Demo Bank', style: AraType.sans(15, weight: FontWeight.w700)),
                       ]),
                     ),
                     row('Account number', account, mono: true),
@@ -585,7 +586,7 @@ class PayTransferScreen extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: 14),
-                if (state.live) const _DemoPaymentNote() else InfoStrip(
+                if (!state.live) InfoStrip(
                   glyph: AraGlyph.clock,
                   tone: StripTone.lagoon,
                   child: Row(children: [

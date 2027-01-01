@@ -18,7 +18,7 @@ enum City {
   String get currencyLine => '$country · ${symbol.trim()} $currencyName';
   String get deliveryPromise => this == City.lagos ? 'Same-day delivery before 2 pm' : 'Delivery in 1–2 days';
   String get productDelivery => this == City.lagos
-      ? 'Order in 2 h 15 min for delivery today, 4–8 pm'
+      ? 'Order before 2 pm for delivery today, 4–8 pm'
       : 'Order today for delivery tomorrow, 10 am – 6 pm';
   String get fastestSlot => this == City.lagos ? 'Today, 4–8 pm' : 'Tomorrow, 10 am – 6 pm';
 

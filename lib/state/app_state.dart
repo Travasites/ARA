@@ -539,9 +539,7 @@ class AppState extends ChangeNotifier {
     'notify.orders': true,
     'notify.restock': true,
     'notify.offers': false,
-    'app.dataSaver': true,
     'app.reduceMotion': false,
-    'app.faceId': true,
     'qa.offline': false,
   };
   bool flag(String key) => _flags[key] ?? false;

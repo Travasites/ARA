@@ -301,7 +301,7 @@ class FinderResultsScreen extends StatelessWidget {
                               height: 84,
                               decoration: BoxDecoration(color: AraColors.ivory, borderRadius: AraRadii.small),
                               alignment: Alignment.center,
-                              child: AraBottle(m.scent, height: 76, label: false, shadow: false),
+                              child: AraBottle(m.scent, height: 76, shadow: false),
                             ),
                             const SizedBox(width: 14),
                             Expanded(

@@ -120,6 +120,8 @@ class WelcomeScreen extends StatelessWidget {
                 radius: AraRadii.tile,
                 child: Row(
                   children: [
+                    ClipRRect(borderRadius: AraRadii.small, child: AraPhoto(c.name, width: 72, height: 84)),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -9,6 +9,9 @@ class ScentMaterial {
   final String name;
   final AraGlyph glyph;
   final String about;
+
+  /// A photo of the material, or of what an accord is built to smell like.
+  String get photo => name.replaceAll(' accord', '').replaceAll(' ', '_').toLowerCase();
 }
 
 /// A sample review shown for layout. PLACEHOLDER: real reviews come only from verified buyers.

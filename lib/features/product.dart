@@ -72,7 +72,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   color: saved ? AraColors.laterite : AraColors.brass,
                   child: IconTap(AraGlyph.heart, label: saved ? 'Remove from wishlist' : 'Save to wishlist', color: saved ? AraColors.laterite : null, onTap: () => state.toggleSaved(s.id)),
                 ),
-                IconTap(AraGlyph.share, label: 'Share', onTap: () => showNote(context, 'Shares this scent in the live app.')),
+                IconTap(AraGlyph.share, label: 'Share', onTap: () => copyText(context, '${s.name} by ÀRÀ. ${s.tagline} $araLink', 'Copied. Paste it into any chat to share this scent.')),
                 BagBadge(
                   count: state.bagCount,
                   offset: const Offset(2, 2),
@@ -198,26 +198,30 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(height: 32),
                 SectionHeader('Notes & materials', action: 'See all', onAction: () => Nav.push<void>(context, NotesScreen(scentId: s.id), name: '/notes')),
                 const SizedBox(height: 14),
-                Row(children: [
+                IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (final (i, layer) in const [('Top', AraColors.notesTop, AraColors.ink), ('Heart', AraColors.notesHeart, AraColors.ink), ('Base', AraColors.ink, AraColors.ivory)].indexed) ...[
                     if (i > 0) const SizedBox(width: 10),
                     Expanded(
                       child: RiseIn(
                         index: i,
                         child: Container(
-                          constraints: const BoxConstraints(minHeight: 108),
-                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(color: layer.$2, borderRadius: AraRadii.tile),
                           child: Column(children: [
+                            AraPhoto([s.top, s.heart, s.base][i].first.photo, width: double.infinity, height: 84),
+                            const SizedBox(height: 12),
                             Text(layer.$1.toUpperCase(), style: AraType.eyebrow(color: layer.$3).copyWith(fontSize: 10)),
                             const SizedBox(height: 8),
-                            Text(s.notesFor(i), textAlign: TextAlign.center, style: AraType.serif(15, color: layer.$3, height: 1.3)),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+                              child: Text(s.notesFor(i), textAlign: TextAlign.center, style: AraType.serif(15, color: layer.$3, height: 1.3)),
+                            ),
                           ]),
                         ),
                       ),
                     ),
                   ],
-                ]),
+                ])),
                 const SizedBox(height: 32),
                 const SerifTitle('Pairs well with', size: 26),
                 const SizedBox(height: 14),
@@ -326,13 +330,7 @@ class NotesScreen extends StatelessWidget {
                             radius: const BorderRadius.all(Radius.circular(20)),
                             padding: const EdgeInsets.all(16),
                             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(color: AraColors.ivory, borderRadius: AraRadii.small),
-                                alignment: Alignment.center,
-                                child: AraIcon(m.glyph, size: 24),
-                              ),
+                              ClipRRect(borderRadius: AraRadii.small, child: AraPhoto(m.photo, width: 76, height: 76)),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -347,7 +345,7 @@ class NotesScreen extends StatelessWidget {
                       ),
                   ],
                   const SizedBox(height: 22),
-                  const BodyText('Full ingredient list and allergens are printed on the box and listed under Product details.', size: 12.5),
+                  const BodyText('Full ingredient list and allergens are printed on the box.', size: 12.5),
                 ],
               ),
             ),

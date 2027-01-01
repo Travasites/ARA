@@ -17,6 +17,15 @@ const double kTapTarget = 44;
 /// Space to add at the end of a full-screen list so its last item stops above the home indicator.
 double homeInset(BuildContext context) => MediaQuery.paddingOf(context).bottom;
 
+/// Copies [text] and says so in [note].
+Future<void> copyText(BuildContext context, String text, String note) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  if (context.mounted) showNote(context, note);
+}
+
+/// The public address of the app, used by the share buttons.
+const araLink = 'https://ara-ten-indol.vercel.app';
+
 /// Shows a short toast, replacing any toast already up.
 void showNote(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -719,10 +728,30 @@ class StarRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < 5; i++)
-              AraIcon(AraGlyph.star, size: size, color: i < stars ? AraColors.brass : AraColors.line, accent: i < stars ? AraColors.brass : AraColors.line),
+              CustomPaint(size: Size.square(size), painter: _StarPainter(i < stars ? AraColors.brass : AraColors.line)),
           ],
         ),
       );
+}
+
+class _StarPainter extends CustomPainter {
+  const _StarPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.width * 0.46;
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = math.pi * (i / 5 - 0.5), d = i.isEven ? r : r * 0.46;
+      final p = c + Offset(math.cos(a), math.sin(a)) * d;
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(path..close(), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_StarPainter old) => old.color != color;
 }
 
 class HeatDots extends StatelessWidget {
@@ -954,7 +983,7 @@ class ScentCard extends StatelessWidget {
                     children: [
                       Align(
                         alignment: Alignment.bottomCenter,
-                        child: Padding(padding: const EdgeInsets.only(bottom: 10), child: AraBottle(scent, height: w * 1.05)),
+                        child: Padding(padding: const EdgeInsets.only(bottom: 10), child: AraBottle(scent, height: w * 0.93)),
                       ),
                       Positioned(top: 10, left: 10, right: 10, child: Align(alignment: Alignment.topLeft, child: FamilyPill(scent))),
                     ],
@@ -973,15 +1002,38 @@ class ScentCard extends StatelessWidget {
   }
 }
 
+/// A photo from `assets/photos`. Decorative: what it shows is always also said in text.
+class AraPhoto extends StatelessWidget {
+  const AraPhoto(this.name, {super.key, this.width, this.height, this.alignment = Alignment.center});
+  final String name;
+  final double? width, height;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/photos/$name.webp',
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: alignment,
+        excludeFromSemantics: true,
+        frameBuilder: (_, child, frame, sync) => sync ? child : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 260), child: child),
+      );
+}
+
 /// Indigo hero panel with the adire pattern behind its content.
 class IndigoPanel extends StatelessWidget {
-  const IndigoPanel({super.key, required this.child, this.radius = const BorderRadius.all(Radius.circular(26)), this.color = AraColors.ink, this.padding = EdgeInsets.zero, this.patternColor = AraColors.brassLight, this.patternOpacity = 0.1});
+  const IndigoPanel({super.key, required this.child, this.radius = const BorderRadius.all(Radius.circular(26)), this.color = AraColors.ink, this.padding = EdgeInsets.zero, this.patternColor = AraColors.brassLight, this.patternOpacity = 0.1, this.photo, this.photoAlignment = Alignment.center});
   final Widget child;
   final BorderRadius radius;
   final Color color;
   final EdgeInsets padding;
   final Color patternColor;
   final double patternOpacity;
+
+  /// Shown instead of the pattern, shaded so light text stays readable on it.
+  final String? photo;
+  final Alignment photoAlignment;
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -993,7 +1045,22 @@ class IndigoPanel extends StatelessWidget {
             color: color,
             child: Stack(
               children: [
-                Positioned.fill(child: AdirePattern(color: patternColor, opacity: patternOpacity)),
+                if (photo case final photo?) ...[
+                  Positioned.fill(child: AraPhoto(photo, alignment: photoAlignment)),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [color.withValues(alpha: 0.62), color.withValues(alpha: 0.34), color.withValues(alpha: 0.88)],
+                          stops: const [0, 0.42, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else
+                  Positioned.fill(child: AdirePattern(color: patternColor, opacity: patternOpacity)),
                 Padding(padding: padding, child: child),
               ],
             ),
