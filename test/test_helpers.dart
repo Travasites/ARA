@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 /// Loads the real ÀRÀ fonts so text measures as it does in the app (the default test font is much
 /// wider and would cause false overflows). Called once per test file by `flutter_test_config.dart`.
 Future<void> loadAraFonts() async {
+  City.clock = () => DateTime.utc(2027, 1, 4, 9); // 10 am in Lagos, so same-day delivery is open
   const families = {
     'BodoniModa': ['assets/fonts/BodoniModa-Variable.ttf', 'assets/fonts/BodoniModa-Italic-Variable.ttf'],
     'Manrope': ['assets/fonts/Manrope-Variable.ttf'],

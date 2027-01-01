@@ -164,7 +164,7 @@ class PaymentClosedScreen extends StatelessWidget {
                 const SizedBox(height: 22),
                 const SerifTitle('The transfer window closed', size: 28, align: TextAlign.center, height: 1.2),
                 const SizedBox(height: 10),
-                const BodyText('No money was taken and your bag is saved. If you sent money after it closed, the concierge will match it to your order.', align: TextAlign.center),
+                const BodyText('No money was taken and your bag is saved. If you sent money after it closed, choose \'I already sent it\'.', align: TextAlign.center),
                 const SizedBox(height: 22),
                 PaperCard(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -186,7 +186,7 @@ class PaymentClosedScreen extends StatelessWidget {
         }),
         AraButton('Pay another way', kind: AraButtonKind.subtle, onPressed: () => Navigator.of(context).maybePop()),
         AraButton('I already sent it', kind: AraButtonKind.quiet, upper: false, glyph: AraGlyph.chat,
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The concierge will message you on WhatsApp within 10 minutes.')))),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is a demo, so no real payment was sent. Your bag is still saved.')))),
       ]),
     );
   }

@@ -126,7 +126,7 @@ enum DeliverySlot {
 
   String titleFor(City c) => this == DeliverySlot.fastest ? c.fastestSlot : title;
   String detailFor(City c) => this == DeliverySlot.fastest
-      ? (c == City.lagos ? 'Order in the next 2 h 15 min' : 'Next-day delivery')
+      ? (c == City.lagos && City.sameDayOpen() ? 'Order before 2 pm' : 'Next-day delivery')
       : (this == DeliverySlot.collect && c != City.lagos ? 'Partner boutique, from tomorrow 11 am' : detail);
 }
 

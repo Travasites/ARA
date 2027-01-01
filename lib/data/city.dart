@@ -17,10 +17,16 @@ enum City {
 
   String get currencyLine => '$country · ${symbol.trim()} $currencyName';
   String get deliveryPromise => this == City.lagos ? 'Same-day delivery before 2 pm' : 'Delivery in 1–2 days';
-  String get productDelivery => this == City.lagos
+  /// Lagos delivers the same day until 2 pm, Lagos time (UTC+1, no summer time).
+  static bool sameDayOpen([DateTime? now]) => (now ?? clock()).toUtc().add(const Duration(hours: 1)).hour < 14;
+
+  /// The time now. Tests replace it so that screens don't change with the hour.
+  static DateTime Function() clock = DateTime.now;
+
+  String get productDelivery => this == City.lagos && sameDayOpen()
       ? 'Order before 2 pm for delivery today, 4–8 pm'
       : 'Order today for delivery tomorrow, 10 am – 6 pm';
-  String get fastestSlot => this == City.lagos ? 'Today, 4–8 pm' : 'Tomorrow, 10 am – 6 pm';
+  String get fastestSlot => this == City.lagos && sameDayOpen() ? 'Today, 4–8 pm' : 'Tomorrow, 10 am – 6 pm';
 
   /// Free delivery threshold and the fee below it.
   int get freeDeliveryOver => const {City.lagos: 100000, City.accra: 900, City.nairobi: 8500}[this]!;

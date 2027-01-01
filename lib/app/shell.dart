@@ -102,16 +102,17 @@ class AraTabBar extends StatelessWidget {
                 tab(Tabs.maison, AraGlyph.maison, 'Maison'),
                 tab(Tabs.shop, AraGlyph.shop, 'Shop'),
                 Expanded(
-                  child: Transform.translate(
-                    offset: const Offset(0, -16),
-                    child: Center(
-                      child: PressScale(
-                        onTap: onVerify,
-                        semanticLabel: 'Verify a bottle',
-                        scale: 0.9,
-                        child: Container(
-                          width: 58,
-                          height: 58,
+                  child: PressScale(
+                    onTap: onVerify,
+                    semanticLabel: 'Verify a bottle',
+                    scale: 0.92,
+                    child: OverflowBox(
+                      alignment: Alignment.bottomCenter,
+                      maxHeight: 96,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                          width: 54,
+                          height: 54,
                           decoration: BoxDecoration(
                             color: AraColors.ink,
                             shape: BoxShape.circle,
@@ -120,7 +121,10 @@ class AraTabBar extends StatelessWidget {
                           alignment: Alignment.center,
                           child: const AraIcon(AraGlyph.verify, size: 28, color: AraColors.ivory, accent: AraColors.brassLight),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        ExcludeSemantics(child: Text('Verify', style: AraType.sans(11, weight: FontWeight.w600, color: AraColors.stone))),
+                        const SizedBox(height: 11),
+                      ]),
                     ),
                   ),
                 ),

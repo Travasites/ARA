@@ -6,6 +6,7 @@ import 'package:ara_app/features/me.dart';
 import 'package:ara_app/data/city.dart';
 import 'package:ara_app/data/catalog.dart';
 import 'package:ara_app/app/ara_app.dart';
+import 'package:ara_app/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,5 +47,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('within 14 days if'), findsOneWidget);
     expect(find.textContaining('Yes, until you place'), findsNothing);
+  });
+
+  test('same-day delivery closes at 2 pm in Lagos', () {
+    final before = City.clock;
+    addTearDown(() => City.clock = before);
+    City.clock = () => DateTime.utc(2027, 1, 4, 12, 59);
+    expect(City.lagos.fastestSlot, 'Today, 4–8 pm');
+    City.clock = () => DateTime.utc(2027, 1, 4, 13);
+    expect(City.lagos.fastestSlot, 'Tomorrow, 10 am – 6 pm');
+    expect(DeliverySlot.fastest.detailFor(City.lagos), 'Next-day delivery');
+    expect(City.lagos.productDelivery, isNot(contains('today, 4')));
   });
 }

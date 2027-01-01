@@ -34,8 +34,28 @@
 
   <title>ÀRÀ — Maison de parfum</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Fetched alongside the app, so the first screen doesn't wait for them one after another. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/BodoniModa-Variable.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/BodoniModa-Italic-Variable.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Manrope-Variable.ttf" as="fetch" crossorigin>
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #141B30; }
+    #opening { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: #141B30; color: #F4EEE4; font: 40px/1 Didot, "Bodoni MT", Georgia, serif; letter-spacing: .3em; text-indent: .3em; }
+    #opening i { width: 72px; height: 1px; background: #D9B872; animation: wait 1.2s ease-in-out infinite alternate; }
+    @keyframes wait { from { transform: scaleX(.3); } }
+    @media (prefers-reduced-motion: reduce) { #opening i { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="opening" role="status" aria-label="Opening ÀRÀ">ÀRÀ<i></i></div>
+  <script>
+    addEventListener('flutter-first-frame', function () { document.getElementById('opening').remove(); });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

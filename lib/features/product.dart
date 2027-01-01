@@ -118,12 +118,12 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(height: 4),
                 PressScaleRow(
                   minHeight: kTapTarget,
-                  label: '${s.rating} stars from ${s.reviewCount} reviews. Open reviews.',
+                  label: '${s.rating} stars from ${s.reviewCount} sample reviews. Open reviews.',
                   onTap: () => Nav.push<void>(context, ReviewsScreen(scentId: s.id), name: '/reviews'),
                   child: Row(children: [
                     const StarRow(size: 15),
                     const SizedBox(width: 6),
-                    Text('${s.rating} · ${s.reviewCount} reviews', style: AraType.sans(13, weight: FontWeight.w700)),
+                    Text('${s.rating} · ${s.reviewCount} sample reviews', style: AraType.sans(13, weight: FontWeight.w700)),
                     const Spacer(),
                     const AraIcon(AraGlyph.chevron, size: 16, color: AraColors.stone),
                   ]),
@@ -391,7 +391,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       const SizedBox(height: 6),
                       const StarRow(size: 13),
                       const SizedBox(height: 4),
-                      Text('${s.reviewCount} reviews', style: AraType.sans(11.5, color: AraColors.stone)),
+                      Text('${s.reviewCount} samples', style: AraType.sans(11.5, color: AraColors.stone)),
                     ]),
                     const SizedBox(width: 20),
                     Expanded(
