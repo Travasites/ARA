@@ -151,7 +151,7 @@ class BagScreen extends StatelessWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(20, 8, 20, 12 + homeInset(context)),
           child: AraButton('Checkout · ${money(state.total, city)}', kind: AraButtonKind.primary,
-              onPressed: () => Nav.push<void>(context, const DeliveryScreen(), name: '/delivery')),
+              onPressed: () => startCheckout(context)),
         ),
       ]),
     );

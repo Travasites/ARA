@@ -1,26 +1,49 @@
 # ÀRÀ — Maison de parfum, Lagos
 
-The Flutter front end for ÀRÀ, a luxury perfume shopping app for Lagos, Accra and Nairobi. It is built from the approved design canvas **ÀRÀ — App Screens v1**.
+A luxury perfume shopping app for Lagos, Accra and Nairobi, built with Flutter for Android, iPhone and the web. Customers sign in, order and follow their delivery. The owner sees new orders and moves them along. Supabase holds the accounts, catalogue and orders.
 
-The app uses only the Flutter SDK. Icons, the bottle, the wax seal, the adire pattern, the map and all seven signature animations are drawn in code. The two fonts, Bodoni Moda and Manrope, are bundled under the SIL Open Font License, so the app works offline.
-
-All data is mock data held in `AppState`. No back end is connected.
+ÀRÀ is a concept brand and a portfolio demo. Payments are simulated: no money is taken and no card details are asked for.
 
 ## Run it
 
-You need Flutter 3.44 or newer (Dart 3.12+).
+Built with **Flutter 3.50.3** (Dart 3.14.3). Use this version.
 
 ```bash
-cd ara_app
-flutter create --platforms=android,ios,web --org com.ara .   # adds the platform folders; keeps lib/ and test/
 flutter pub get
-flutter analyze
-flutter test
-flutter run -d chrome        # quickest way to click through every screen
-flutter run                  # on a connected Android phone or emulator
+flutter run -d chrome --dart-define-from-file=config/app.json   # with the live back end
+flutter run -d chrome                                           # sample data only, no back end
 ```
 
-When you first run it in Chrome, go to **Me › Settings › Design QA gallery**. From there you can open any screen or state directly, browse the icon set, and replay each animation in the motion lab.
+`config/app.json` holds the Supabase address, the publishable key and the public demo logins. All of these are safe to publish: the database's access rules protect the data. The Supabase secret key is never needed by the app and must never be added to this repository.
+
+Without the config file, **Me › Settings › Design QA gallery** opens every screen and state directly.
+
+## Check it
+
+```bash
+flutter analyze
+flutter test
+cd supabase/tests && npm ci && npm test   # the database's access rules, with two users
+```
+
+## Build it
+
+```bash
+flutter build web --release --dart-define-from-file=config/app.json
+flutter build apk --release --dart-define-from-file=config/app.json
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. It is signed with the debug key, which is fine for a demo but not for the Play Store.
+
+## Database
+
+1. Run the files in `supabase/migrations/` in order on a new Supabase project.
+2. Run `supabase/scripts/reset_demo.sql` to create the two demo logins and their sample orders.
+3. In **Authentication › URL Configuration**, set the Site URL to the live web address.
+
+**Reset the demo data:** run `supabase/scripts/reset_demo.sql` again in the Supabase SQL editor.
+
+Everyone who signs up is a customer, and nobody can change their own role. The demo owner sees demo orders only, so real visitors' details stay private. Free Supabase projects pause after a period without use; open the Supabase dashboard to restore one.
 
 ## What's where
 
@@ -28,12 +51,14 @@ When you first run it in Chrome, go to **Me › Settings › Design QA gallery**
 | --- | --- |
 | `lib/theme/` | Colours, type (with variable-font axes), radii, and motion tokens (durations, curves, springs) |
 | `lib/data/` | Cities, prices and currency formatting; the six scents with their notes and heat guide |
+| `lib/services/` | The only code that talks to Supabase: one service each for sign-in, catalogue, orders and the business view |
+| `supabase/` | Tables, access rules, catalogue, demo reset script and database tests |
 | `lib/state/app_state.dart` | Bag, credits, gift, delivery, payment, orders, certificates, wishlist, alerts, finder and QA flags |
 | `lib/ui/icons/` | The ÀRÀ Seal icon set: 37 glyphs plus 16 utility glyphs, generated from `tool/icons.json` |
 | `lib/ui/art/` | Wax seal, bottle (front, back and side), adire pattern, tracking map |
 | `lib/ui/widgets/kit.dart` | Buttons, chips, rows, switches, cards, top bar, sticky bars, fields |
 | `lib/motion/` | Press spring, page transitions, the seven signature animations, skeleton shimmer |
-| `lib/features/` | All 30 screens and the four states, grouped as on the canvas |
+| `lib/features/` | Every screen and state, grouped as on the canvas; the owner's order screens are in `business/` |
 | `design/icons/` | Every glyph as an SVG, for designers |
 
 ## Canvas → code
@@ -65,27 +90,18 @@ Reduce motion follows the phone's setting, and can also be turned on in **Settin
 
 ## Placeholders to replace
 
-- **Prices, fees and thresholds:** set in `lib/data/city.dart`.
+- **Prices:** in the database's `items` table. Fees and thresholds are in `lib/data/city.dart` and the first migration.
 - **Ratings and reviews:** samples, in `catalog.dart`. Real reviews must come only from verified buyers.
 - **Weather line:** `todayFor()` in `maison.dart`.
 - **Rider, hand-over code, bank details and phone numbers:** sample values.
 - **Serials:** the verification demo accepts `AR7K-Q2M9` (genuine) and `AR3P-X8L1` (seen elsewhere).
 - **Brand name:** ÀRÀ still needs a trademark search in Nigeria, Ghana and Kenya.
 
-## Not built yet (front end only)
+## Simulated in this demo
 
-- **Camera:** scanning is simulated. Add a barcode/camera package in `SealScanScreen`.
-- **Payments:** card, transfer, MoMo and M-Pesa screens are UI only. Connect the payment partner's SDK or hosted checkout.
-- **Back end:** sign-in, the catalogue, orders, tracking, certificates and alerts are all mocked in `AppState`.
-
-## Checks run before hand-off
-
-These checks ran in an environment that has no Flutter SDK:
-
-- Every Dart file was parsed with tree-sitter (no syntax errors).
-- Imports and symbol references were checked by script.
-
-The code has **not been compiled here**. Run `flutter analyze` and `flutter test` first. The tests load the real fonts and render every screen at 390 × 844 in all three cities, so a layout overflow fails a test.
+- **Payments:** the card, transfer, MoMo and M-Pesa screens take no money.
+- **Seal scanning:** the camera scan is simulated and certificates are kept on the device.
+- **Rider and map:** sample values.
 
 ## Regenerating icons
 

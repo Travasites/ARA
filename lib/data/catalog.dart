@@ -1,6 +1,7 @@
 import 'dart:ui' show Color;
 
 import '../ui/icons/ara_icon.dart';
+import 'city.dart';
 
 /// One material in a scent's notes, with a plain description.
 class ScentMaterial {
@@ -50,7 +51,7 @@ class Scent {
     required this.traits,
     required this.rating,
     required this.reviewCount,
-    this.soldOut = const {},
+    this.designSoldOut = const {},
   });
 
   final String id;
@@ -78,8 +79,14 @@ class Scent {
   final double rating;
   final int reviewCount;
 
+  /// Sold-out sizes in the design, used until live stock loads.
+  final Set<String> designSoldOut;
+
   /// Sizes currently out of stock (for restock alerts).
-  final Set<String> soldOut;
+  Set<String> get soldOut => {
+        for (final v in Volume.values)
+          if (Stock.isSoldOut('$id-${v.ml}') ?? designSoldOut.contains(v.label)) v.label,
+      };
 
   String notesFor(int layer) => [top, heart, base][layer].map((m) => m.name).join(', ');
 }
@@ -254,7 +261,7 @@ const List<Scent> catalog = [
     traits: {'floral', 'day', 'night', 'little', 'moderate'},
     rating: 4.7,
     reviewCount: 63,
-    soldOut: {'100 ml'},
+    designSoldOut: {'100 ml'},
   ),
 ];
 

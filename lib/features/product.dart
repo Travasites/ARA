@@ -138,14 +138,14 @@ class _ProductScreenState extends State<ProductScreen> {
                       child: PaperCard(
                         selected: v == _size,
                         onTap: () => setState(() => _size = v),
-                        semanticLabel: '${v.label}, ${money(bottlePrice(city, v), city)}${s.soldOut.contains(v.label) ? ', sold out' : ''}',
+                        semanticLabel: '${v.label}, ${money(bottlePrice(city, v, s.id), city)}${s.soldOut.contains(v.label) ? ', sold out' : ''}',
                         radius: const BorderRadius.all(Radius.circular(16)),
                         color: v == _size ? AraColors.ink : AraColors.paper,
                         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                         child: Column(children: [
                           Text(v.label, style: AraType.sans(15, weight: FontWeight.w700, color: v == _size ? AraColors.ivory : AraColors.ink)),
                           const SizedBox(height: 3),
-                          Text(s.soldOut.contains(v.label) ? 'Sold out' : money(bottlePrice(city, v), city),
+                          Text(s.soldOut.contains(v.label) ? 'Sold out' : money(bottlePrice(city, v, s.id), city),
                               style: AraType.sans(11.5, color: v == _size ? AraColors.ivorySoft : AraColors.stone)),
                         ]),
                       ),
@@ -246,7 +246,7 @@ class _ProductScreenState extends State<ProductScreen> {
             child: soldOut
                 ? AraButton(state.flag('alert.restock') ? 'We’ll alert you' : 'Alert me when back', kind: AraButtonKind.ink,
                     onPressed: () => Nav.push<void>(context, const WishlistScreen(), name: '/wishlist'))
-                : AraButton('Add to bag · ${money(bottlePrice(city, _size), city)}', key: _addKey, kind: AraButtonKind.primary, fontSize: 13, padding: 12,
+                : AraButton('Add to bag · ${money(bottlePrice(city, _size, s.id), city)}', key: _addKey, kind: AraButtonKind.primary, fontSize: 13, padding: 12,
                     onPressed: () => _add(_addKey, _size)),
           ),
         ]),

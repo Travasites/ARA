@@ -128,8 +128,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ]),
             ),
           ),
-          if (_loading)
+          if (state.live ? state.catalogueStatus == LoadStatus.loading : _loading)
             const SliverToBoxAdapter(child: CollectionSkeleton())
+          else if (state.catalogueStatus == LoadStatus.error)
+            SliverToBoxAdapter(child: state.offline ? const OfflineState() : ErrorState(what: 'the shop', onRetry: state.retry))
           else if (visible.isEmpty)
             SliverToBoxAdapter(
               child: Padding(

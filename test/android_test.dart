@@ -29,15 +29,14 @@ void main() {
   for (final scale in [1.0, 1.3]) {
     testWidgets('Sign in at ${scale}x text', variant: android, (tester) async {
       await pumpScreen(tester, const SignInScreen(), phone: Phone.android, textScale: scale);
-      await typeIn(tester, find.byType(TextField), '8030000000');
+      await typeIn(tester, find.byType(TextField).first, 'tolu@example.com');
     });
 
-    testWidgets('Sign in code at ${scale}x text', variant: android, (tester) async {
+    testWidgets('Create account at ${scale}x text', variant: android, (tester) async {
       await pumpScreen(tester, const SignInScreen(), phone: Phone.android, textScale: scale);
-      await tester.enterText(find.byType(TextField), '8030000000');
-      await tester.tap(find.text('SEND CODE'));
+      await tester.tap(find.text('Create an account'));
       await settle(tester);
-      await typeIn(tester, find.byType(TextField).last, '123');
+      await typeIn(tester, find.byType(TextField).last, 'password1');
     });
 
     testWidgets('Verify by code at ${scale}x text', variant: android, (tester) async {

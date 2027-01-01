@@ -50,8 +50,33 @@ const Map<City, Map<Volume, int>> _bottlePrices = {
 
 const Map<City, int> _discoverySetPrice = {City.lagos: 48000, City.accra: 450, City.nairobi: 4200};
 
-int bottlePrice(City city, Volume volume) => _bottlePrices[city]![volume]!;
-int discoverySetPrice(City city) => _discoverySetPrice[city]!;
+const discoverySetId = 'discovery-set';
+
+/// Live prices and stock from the back end. Until they load, and in tests, the
+/// design's placeholder prices above are used.
+abstract final class Stock {
+  static Map<String, Map<City, int>> _prices = const {};
+  static Set<String>? _soldOut;
+
+  static void set({required Map<String, Map<City, int>> prices, required Set<String> soldOut}) {
+    _prices = prices;
+    _soldOut = soldOut;
+  }
+
+  static void clear() {
+    _prices = const {};
+    _soldOut = null;
+  }
+
+  static int? price(String itemId, City city) => _prices[itemId]?[city];
+
+  /// Null while stock is unknown.
+  static bool? isSoldOut(String itemId) => _soldOut?.contains(itemId);
+}
+
+/// The price of one scent in one size. Leave out [scentId] for a "from" price.
+int bottlePrice(City city, Volume volume, [String scentId = 'eko']) => Stock.price('$scentId-${volume.ml}', city) ?? _bottlePrices[city]![volume]!;
+int discoverySetPrice(City city) => Stock.price(discoverySetId, city) ?? _discoverySetPrice[city]!;
 
 /// Formats whole currency units: ₦145,000 · GH₵1,350 · KSh 12,500 · −₦9,500.
 String money(int amount, City city) {

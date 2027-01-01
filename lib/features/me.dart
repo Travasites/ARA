@@ -6,6 +6,7 @@ import '../data/city.dart';
 import '../motion/press_scale.dart';
 import '../motion/routes.dart';
 import '../motion/signature.dart';
+import '../services/services.dart';
 import '../state/app_state.dart';
 import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
@@ -14,9 +15,11 @@ import '../ui/icons/ara_icon.dart';
 import '../ui/widgets/confirm.dart';
 import '../ui/widgets/kit.dart';
 import 'arrival.dart';
+import 'business/business_screen.dart';
 import 'checkout.dart';
 import 'product.dart';
 import 'qa_gallery.dart';
+import 'states.dart';
 import 'verify.dart';
 
 /// Opens the concierge sheet from any screen.
@@ -47,12 +50,17 @@ class _ConciergeSheet extends StatelessWidget {
 // ─────────────────────────────── 26 · Order tracking ───────────────────────────────
 
 class TrackingScreen extends StatelessWidget {
-  const TrackingScreen({super.key});
+  const TrackingScreen({super.key, this.orderId});
+
+  /// Null follows the newest order on its way.
+  final String? orderId;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final order = state.activeOrder;
+    final order = orderId == null
+        ? state.activeOrder
+        : [...state.activeOrders, ...state.pastOrders].where((o) => o.id == orderId).firstOrNull ?? state.activeOrder;
     if (order == null) {
       return Scaffold(
         body: SafeArea(
@@ -84,7 +92,7 @@ class TrackingScreen extends StatelessWidget {
       ('Confirmed', 'Payment received'),
       ('Packed heat-safe', 'Insulated box, cooling pack'),
       ('With your rider', minutes > 0 ? '$minutes min away' : 'Arrived'),
-      ('Delivered', 'Expected ${order.slotLabel}'),
+      ('Delivered', order.slotLabel.startsWith('Ordered') ? order.slotLabel : 'Expected ${order.slotLabel}'),
     ];
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
@@ -180,7 +188,7 @@ class TrackingScreen extends StatelessWidget {
                       ),
                     ]),
                   ),
-                if (stage < 3)
+                if (stage < 3 && !state.live)
                   AraButton('Demo: next stage', kind: AraButtonKind.quiet, upper: false, fontSize: 12.5, height: 40, onPressed: state.advanceActiveOrder),
                 const SizedBox(height: 8),
                 LinkRow(glyph: AraGlyph.chat, title: 'Concierge on WhatsApp', subtitle: 'Change the time, add a note, ask anything', onTap: () => showConcierge(context)),
@@ -247,7 +255,7 @@ class MeScreen extends StatelessWidget {
             ]),
             if (!state.signedIn) ...[
               const SizedBox(height: 16),
-              AraButton('Sign in to keep your certificates', kind: AraButtonKind.onDark, upper: false, height: 46,
+              AraButton('Sign in to follow your orders', kind: AraButtonKind.onDark, upper: false, height: 46,
                   onPressed: () => Nav.push<void>(context, const SignInScreen(), name: '/sign-in')),
             ],
             if (order != null) ...[
@@ -269,7 +277,7 @@ class MeScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Arriving ${order.slotLabel}', style: AraType.sans(13.5, weight: FontWeight.w700, color: AraColors.ivory)),
+                          Text(order.slotLabel.startsWith('Ordered') ? order.slotLabel : 'Arriving ${order.slotLabel}', style: AraType.sans(13.5, weight: FontWeight.w700, color: AraColors.ivory)),
                           Text('Order ${order.id} · ${OrderStageLabel.of(order.stage)}', style: AraType.sans(12, color: AraColors.mist)),
                         ]),
                       ),
@@ -290,7 +298,7 @@ class MeScreen extends StatelessWidget {
               aspectRatio: 1.3,
               equalHeights: true,
               children: [
-                tile(AraGlyph.box, order == null ? '${state.pastOrders.length}' : '1 active', 'Orders', () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
+                tile(AraGlyph.box, order == null ? '${state.pastOrders.length}' : '${state.activeOrders.length} active', 'Orders', () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
                 tile(AraGlyph.certificate, '${state.certificates.length}', 'Certificates', () => showAraSheet<void>(context, (_) => const _CertificatesSheet(), heightFactor: 0.7)),
                 tile(AraGlyph.vial, money(credit, city), nextExpiry == null ? 'Sample credit' : 'Sample credit · to ${nextExpiry.day} ${months[nextExpiry.month - 1]}',
                     () => Nav.goTab(context, Tabs.bag)),
@@ -298,7 +306,12 @@ class MeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            LinkRow(glyph: AraGlyph.pin, title: 'Addresses', subtitle: 'Home, Office', onTap: () => Nav.push<void>(context, const DeliveryScreen(), name: '/delivery')),
+            if (state.isOwner)
+              LinkRow(glyph: AraGlyph.shop, title: 'Business orders', subtitle: 'See new orders and move them along', onTap: () => Nav.push<void>(context, const BusinessScreen(), name: '/business')),
+            if (!state.live)
+              LinkRow(glyph: AraGlyph.pin, title: 'Addresses', subtitle: 'Home, Office', onTap: () => Nav.push<void>(context, const DeliveryScreen(), name: '/delivery'))
+            else if (state.signedIn)
+              LinkRow(glyph: AraGlyph.pin, title: 'Delivery address', subtitle: state.addressLines.isEmpty ? 'Add where we should deliver' : state.addressLines.replaceAll('\n', ', '), onTap: () => editAddress(context)),
             LinkRow(glyph: AraGlyph.card, title: 'Payment methods', subtitle: 'Saved by our payment partner, never by ÀRÀ', onTap: () => Nav.push<void>(context, const PaymentScreen(), name: '/payment')),
             LinkRow(glyph: AraGlyph.bell, title: 'Restock & new-scent alerts', subtitle: '${['alert.restock', 'alert.new', 'alert.price', 'alert.events'].where(state.flag).length} on',
                 onTap: () => Nav.push<void>(context, const WishlistScreen(), name: '/wishlist')),
@@ -373,14 +386,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
   final Set<String> _returned = {};
 
   Future<void> _startReturn(Order o) async {
-    final ok = await showAraSheet<bool>(context, (_) => _ReturnSheet(order: o), heightFactor: 0.78);
-    if (ok == true && mounted) setState(() => _returned.add(o.id));
+    final reason = await showAraSheet<String>(context, (_) => _ReturnSheet(order: o), heightFactor: 0.78);
+    if (reason == null || !mounted) return;
+    try {
+      await AppScope.read(context).requestReturn(o, reason);
+      if (mounted) setState(() => _returned.add(o.id));
+    } on AraFailure catch (f) {
+      if (mounted) showNote(context, f.message);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final active = state.activeOrder;
+    bool returned(Order o) => o.returnBooked || _returned.contains(o.id);
+    final loading = state.ordersStatus == LoadStatus.loading;
+    final failed = state.ordersStatus == LoadStatus.error;
     Widget seg(String t, bool on, VoidCallback tap) => Expanded(
           child: PressScale(
             onTap: tap,
@@ -414,15 +435,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ]),
                 ),
                 const SizedBox(height: 16),
-                if (!_past) ...[
-                  if (active == null)
+                if (loading)
+                  const OrdersSkeleton()
+                else if (failed)
+                  state.offline ? const OfflineState() : ErrorState(what: 'your orders', onRetry: state.retry)
+                else if (!_past) ...[
+                  if (state.activeOrders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: BodyText('No active orders. Your next order will appear here with live tracking.', align: TextAlign.center),
-                    )
-                  else
-                    PressScale(
-                      onTap: () => Nav.push<void>(context, const TrackingScreen(), name: '/tracking'),
+                    ),
+                  for (final active in state.activeOrders)
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: PressScale(
+                      onTap: () => Nav.push<void>(context, TrackingScreen(orderId: active.id), name: '/tracking'),
                       semanticLabel: 'Order ${active.id}: ${active.summary}. ${OrderStageLabel.of(active.stage)}',
                       focusRadius: AraRadii.card,
                       child: IndigoPanel(
@@ -445,12 +470,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ],
                             ]),
                             const SizedBox(height: 8),
-                            Text('Arriving ${active.slotLabel}', style: AraType.sans(12.5, color: AraColors.mist)),
+                            Text(active.slotLabel.startsWith('Ordered') ? active.slotLabel : 'Arriving ${active.slotLabel}', style: AraType.sans(12.5, color: AraColors.mist)),
                           ]),
                         ),
                       ),
-                    ),
+                    )),
                 ] else ...[
+                  if (state.pastOrders.isEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: BodyText('Delivered orders are kept here.', align: TextAlign.center)),
                   for (final o in state.pastOrders)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -458,18 +485,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Row(children: [
                             Expanded(child: Text('${o.id} · ${o.placedLabel}', style: AraType.sans(12.5, color: AraColors.stone))),
-                            Text(_returned.contains(o.id) ? 'Return booked' : 'Delivered',
-                                style: AraType.sans(12.5, weight: FontWeight.w700, color: _returned.contains(o.id) ? AraColors.brassText : AraColors.lagoon)),
+                            Text(returned(o) ? 'Return booked' : 'Delivered',
+                                style: AraType.sans(12.5, weight: FontWeight.w700, color: returned(o) ? AraColors.brassText : AraColors.lagoon)),
                           ]),
                           const SizedBox(height: 8),
                           Text(o.summary, style: AraType.sans(15, weight: FontWeight.w700)),
                           Text(money(o.total, o.city), style: AraType.sans(13, color: AraColors.stone)),
                           const SizedBox(height: 10),
-                          if (o.returnable && !_returned.contains(o.id))
+                          if (o.returnable && !returned(o))
                             AraButton('Start a return', kind: AraButtonKind.subtle, glyph: AraGlyph.returns, height: 44, fontSize: 12, onPressed: () => _startReturn(o))
                           else if (o.returnWindowClosed)
                             Text('Return window closed', style: AraType.sans(12.5, color: AraColors.stone))
-                          else if (!_returned.contains(o.id))
+                          else if (!returned(o))
                             Text('Samples can’t be returned', style: AraType.sans(12.5, color: AraColors.stone)),
                         ]),
                       ),
@@ -540,7 +567,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
         const SizedBox(height: 8),
         const InfoStrip(glyph: AraGlyph.seal, tone: StripTone.heat, child: Text('Keep the cap seal unbroken: the rider checks the serial before collecting.')),
         const SizedBox(height: 18),
-        AraButton('Book pickup', onPressed: _reason == null ? null : () => Navigator.of(context).pop(true)),
+        AraButton('Book pickup', onPressed: _reason == null ? null : () => Navigator.of(context).pop(_reason)),
       ],
     );
   }
@@ -647,11 +674,14 @@ class SettingsScreen extends StatelessWidget {
                 head('Privacy'),
                 LinkRow(glyph: AraGlyph.certificate, title: 'Download my data', subtitle: 'Orders, certificates, addresses', onTap: () => showNote(context, 'Sends a copy of your data in the live app.')),
                 LinkRow(glyph: AraGlyph.lock, title: 'Privacy policy', onTap: () => showNote(context, 'Opens the privacy policy in the live app.')),
-                head('For the design team'),
-                LinkRow(glyph: AraGlyph.seal, title: 'Design QA gallery', subtitle: 'Icons, motion lab, every screen and state', onTap: () => Nav.push<void>(context, const DesignQaScreen(), name: '/qa')),
-                ToggleRow(title: 'Simulate offline', subtitle: 'Shows the offline banner and state', value: state.flag('qa.offline'), onChanged: (v) => state.setFlag('qa.offline', v)),
+                // The gallery changes orders and bags with sample data, so it stays out of the live app.
+                if (!state.live) ...[
+                  head('For the design team'),
+                  LinkRow(glyph: AraGlyph.seal, title: 'Design QA gallery', subtitle: 'Icons, motion lab, every screen and state', onTap: () => Nav.push<void>(context, const DesignQaScreen(), name: '/qa')),
+                  ToggleRow(title: 'Simulate offline', subtitle: 'Shows the offline banner and state', value: state.flag('qa.offline'), onChanged: (v) => state.setFlag('qa.offline', v)),
+                ],
                 const SizedBox(height: 16),
-                AraButton('Delete account', kind: AraButtonKind.quiet, upper: false, onPressed: () => _confirmDelete(context)),
+                if (!state.live || state.signedIn) AraButton('Delete account', kind: AraButtonKind.quiet, upper: false, onPressed: () => _confirmDelete(context)),
                 const SizedBox(height: 4),
                 Text('ÀRÀ 1.0.0', textAlign: TextAlign.center, style: AraType.sans(12, color: AraColors.stone)),
               ]),
@@ -672,8 +702,13 @@ class SettingsScreen extends StatelessWidget {
       destructive: true,
     );
     if (ok && context.mounted) {
-      AppScope.read(context).signOut();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo: in the live app this deletes the account.')));
+      final state = AppScope.read(context);
+      try {
+        await state.deleteAccount();
+        if (context.mounted) showNote(context, state.live ? 'Your account and its data are deleted.' : 'Demo: in the live app this deletes the account.');
+      } on AraFailure catch (f) {
+        if (context.mounted) showNote(context, f.message);
+      }
     }
   }
 }

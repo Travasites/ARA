@@ -42,7 +42,7 @@ void main() {
 
     testWidgets('dragging a form puts the keyboard away', variant: iOS, (tester) async {
       await pumpScreen(tester, const SignInScreen(), phone: Phone.iPhoneSe);
-      await tester.tap(find.byType(TextField));
+      await tester.tap(find.byType(TextField).first);
       await settle(tester);
       expect(tester.testTextInput.isVisible, isTrue);
       await tester.drag(find.byType(ListView), const Offset(0, -120));
@@ -195,9 +195,11 @@ void main() {
         ..setFlag('app.reduceMotion', reduced)
         ..tab.value = 3;
       await pumpScreen(tester, const TabShell(), state: state);
-      await tester.tap(find.text('Sign in to keep your certificates'));
+      await tester.tap(find.text('Sign in to follow your orders'));
       await settle(tester);
-      await tester.tap(find.text('Continue with Apple'));
+      await tester.enterText(find.byType(TextField).first, 'tolu@example.com');
+      await tester.enterText(find.byType(TextField).last, 'password1');
+      await tester.tap(find.text('SIGN IN'));
       await settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(AraTabBar), findsOneWidget);

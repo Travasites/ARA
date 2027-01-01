@@ -5,11 +5,13 @@ import '../app/nav.dart';
 import '../data/city.dart';
 import '../motion/routes.dart';
 import '../motion/signature.dart';
+import '../services/services.dart';
 import '../state/app_state.dart';
 import '../theme/ara_theme.dart';
 import '../ui/art/art.dart';
 import '../ui/icons/ara_icon.dart';
 import '../ui/widgets/kit.dart';
+import 'business/business_screen.dart';
 
 // ─────────────────────────────── 1 · Splash ───────────────────────────────
 
@@ -65,7 +67,15 @@ class SplashScreen extends StatelessWidget {
                   RiseIn(
                     index: 13,
                     child: BottomActions(children: [
-                      AraButton('Enter the maison', kind: AraButtonKind.onDark, onPressed: () => Nav.replace<void>(context, const WelcomeScreen(), name: '/welcome')),
+                      AraButton('Enter the maison', kind: AraButtonKind.onDark, onPressed: () {
+                        // Coming back: go straight in.
+                        final state = AppScope.read(context);
+                        if (state.live && state.welcomed) {
+                          Nav.toShell(context);
+                        } else {
+                          Nav.replace<void>(context, const WelcomeScreen(), name: '/welcome');
+                        }
+                      }),
                     ]),
                   ),
                 ],
@@ -151,39 +161,95 @@ class WelcomeScreen extends StatelessWidget {
 // ─────────────────────────────── 3 · Sign in ───────────────────────────────
 
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.returnAfter = false});
+
+  /// True when opened part-way through something, such as checkout: closes with
+  /// `true` after signing in, instead of opening the app's first tab.
+  final bool returnAfter;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
+enum _Busy { none, form, demo, business }
+
 class _SignInScreenState extends State<SignInScreen> {
-  final _phone = TextEditingController();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _creating = false;
+  bool _showPassword = false;
+  _Busy _busy = _Busy.none;
+  String? _error;
+  String? _notice;
 
   @override
   void dispose() {
-    _phone.dispose();
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _done({bool guest = false}) {
+  Future<void> _run(_Busy which, Future<bool> Function(AppState) action, {bool business = false}) async {
+    if (_busy != _Busy.none) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = which;
+      _error = _notice = null;
+    });
     final state = AppScope.read(context);
-    if (guest) {
-      state.continueAsGuest();
-    } else {
-      state.signIn();
+    try {
+      final done = await action(state);
+      if (!mounted) return;
+      if (!done) {
+        setState(() {
+          _creating = false;
+          _password.clear();
+          _notice = 'Almost there. Open the link we sent to ${_email.text.trim()}, then sign in here.';
+        });
+      } else if (widget.returnAfter && !business) {
+        Navigator.of(context).pop(true);
+      } else {
+        final nav = Navigator.of(context);
+        Nav.toShell(context, tab: business ? Tabs.me : Tabs.maison);
+        if (business) nav.push(AraRoute<void>(builder: (_) => const BusinessScreen(), settings: const RouteSettings(name: '/business'))).ignore();
+      }
+    } on AraFailure catch (f) {
+      if (mounted) setState(() => _error = f.message);
+    } finally {
+      if (mounted) setState(() => _busy = _Busy.none);
     }
-    Nav.toShell(context);
   }
 
-  Future<void> _sendCode() async {
-    final ok = await showAraSheet<bool>(context, (_) => const _CodeSheet(), heightFactor: 0.62);
-    if (ok == true && mounted) _done();
+  void _submit() {
+    final email = _email.text.trim();
+    final password = _password.text;
+    final problem = _creating && _name.text.trim().isEmpty
+        ? 'Tell us your name, so the maison knows who the order is for.'
+        : !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+            ? AraProblem.badEmail.message
+            : password.isEmpty
+                ? 'Enter your password.'
+                : _creating && password.length < 8
+                    ? AraProblem.weakPassword.message
+                    : null;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    _run(_Busy.form, (s) async {
+      if (_creating) return s.signUp(name: _name.text.trim(), email: email, password: password);
+      await s.signIn(email, password);
+      return true;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final city = AppScope.of(context).city;
+    final state = AppScope.of(context);
+    final demo = state.services?.demo;
+    final idle = _busy == _Busy.none;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -193,84 +259,89 @@ class _SignInScreenState extends State<SignInScreen> {
             const AraTopBar(),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SerifTitle('Sign in to the maison', size: 34),
-                  const SizedBox(height: 10),
-                  const BodyText('Track orders, keep your certificates and use your sample credit on any device.', size: 15),
-                  const SizedBox(height: 28),
-                  AraField(
-                    label: 'Phone number',
-                    hint: city.phoneHint,
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    prefix: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 8),
-                      child: Align(widthFactor: 1, child: Text(city.dialCode, style: AraType.sans(15, weight: FontWeight.w600))),
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SerifTitle(_creating ? 'Create your account' : 'Sign in to the maison', size: 34),
+                    const SizedBox(height: 10),
+                    BodyText(widget.returnAfter ? 'Your bag is saved. Sign in to place your order and follow it to your door.' : 'Place orders, follow them to your door and use your sample credit on any device.', size: 15),
+                    const SizedBox(height: 28),
+                    if (_creating) ...[
+                      AraField(label: 'Name', hint: 'Tolu Adeyemi', controller: _name, maxLength: 80, textCapitalization: TextCapitalization.words, autofill: const [AutofillHints.name]),
+                      const SizedBox(height: 16),
+                    ],
+                    AraField(label: 'Email', hint: 'you@example.com', controller: _email, keyboardType: TextInputType.emailAddress, autofill: const [AutofillHints.email]),
+                    const SizedBox(height: 16),
+                    AraField(
+                      label: 'Password',
+                      hint: _creating ? 'At least 8 characters' : 'Your password',
+                      controller: _password,
+                      obscure: !_showPassword,
+                      autofill: [_creating ? AutofillHints.newPassword : AutofillHints.password],
+                      onSubmitted: (_) => _submit(),
+                      suffix: AraButton(_showPassword ? 'Hide' : 'Show', kind: AraButtonKind.quiet, upper: false, expand: false, height: 36, fontSize: 13,
+                          onPressed: () => setState(() => _showPassword = !_showPassword)),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text("We'll text a 6-digit code. Standard SMS rates may apply.", style: AraType.sans(12.5, color: AraColors.stone)),
-                  const SizedBox(height: 20),
-                  AraButton('Send code', kind: AraButtonKind.primary, onPressed: _sendCode),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Row(children: [
-                      const Expanded(child: Divider(color: AraColors.line)),
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: AraType.sans(12.5, color: AraColors.stone))),
-                      const Expanded(child: Divider(color: AraColors.line)),
-                    ]),
-                  ),
-                  AraButton('Continue with Apple', kind: AraButtonKind.subtle, upper: false, onPressed: _done),
-                  const SizedBox(height: 10),
-                  AraButton('Continue with Google', kind: AraButtonKind.subtle, upper: false, onPressed: _done),
-                  const SizedBox(height: 10),
-                  AraButton('Browse as a guest', kind: AraButtonKind.quiet, upper: false, onPressed: () => _done(guest: true)),
-                  const SizedBox(height: 20),
-                  Text('By continuing you agree to the Terms and Privacy Policy.', textAlign: TextAlign.center, style: AraType.sans(11.5, color: AraColors.stone, height: 1.5)),
-                ],
+                    if (_error ?? _notice case final message?) ...[
+                      const SizedBox(height: 16),
+                      Semantics(
+                        liveRegion: true,
+                        child: InfoStrip(glyph: _error != null ? AraGlyph.info : AraGlyph.check, tone: _error != null ? StripTone.laterite : StripTone.lagoon, child: Text(message)),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    AraButton(_busy == _Busy.form ? 'One moment…' : (_creating ? 'Create account' : 'Sign in'), kind: AraButtonKind.primary, onPressed: idle ? _submit : null),
+                    const SizedBox(height: 10),
+                    AraButton(_creating ? 'I already have an account' : 'Create an account', kind: AraButtonKind.subtle, upper: false,
+                        onPressed: idle
+                            ? () => setState(() {
+                                  _creating = !_creating;
+                                  _error = _notice = null;
+                                })
+                            : null),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Row(children: [
+                        const Expanded(child: Divider(color: AraColors.line)),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: AraType.sans(12.5, color: AraColors.stone))),
+                        const Expanded(child: Divider(color: AraColors.line)),
+                      ]),
+                    ),
+                    if (demo != null) ...[
+                      AraButton(_busy == _Busy.demo ? 'Opening the demo…' : 'Try it with a demo account', upper: false,
+                          onPressed: idle
+                              ? () => _run(_Busy.demo, (s) async {
+                                    await s.signIn(demo.customerEmail, demo.password);
+                                    return true;
+                                  })
+                              : null),
+                      const SizedBox(height: 10),
+                      AraButton(_busy == _Busy.business ? 'Opening the business side…' : 'See the business side', kind: AraButtonKind.subtle, upper: false,
+                          onPressed: idle
+                              ? () => _run(_Busy.business, business: true, (s) async {
+                                    await s.signIn(demo.ownerEmail, demo.password);
+                                    return true;
+                                  })
+                              : null),
+                      const SizedBox(height: 10),
+                    ],
+                    if (!widget.returnAfter)
+                      AraButton('Browse as a guest', kind: AraButtonKind.quiet, upper: false,
+                          onPressed: idle
+                              ? () {
+                                  state.continueAsGuest();
+                                  Nav.toShell(context);
+                                }
+                              : null),
+                    const SizedBox(height: 20),
+                    Text('ÀRÀ is a concept brand. No real orders are sent and no money is taken.', textAlign: TextAlign.center, style: AraType.sans(11.5, color: AraColors.stone, height: 1.5)),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CodeSheet extends StatefulWidget {
-  const _CodeSheet();
-
-  @override
-  State<_CodeSheet> createState() => _CodeSheetState();
-}
-
-class _CodeSheetState extends State<_CodeSheet> {
-  String _code = '';
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24, 16, 24, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        children: [
-          const SerifTitle('Enter your code', size: 28),
-          const SizedBox(height: 8),
-          const BodyText('Demo build: any 6 digits work.'),
-          const SizedBox(height: 20),
-          AraField(
-            label: 'Six-digit code',
-            hint: '000000',
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            autofocus: true,
-            style: AraType.mono(24, color: AraColors.ink, letterSpacing: 8),
-            onChanged: (v) => setState(() => _code = v.replaceAll(RegExp(r'\D'), '')),
-          ),
-          const SizedBox(height: 24),
-          AraButton('Verify and continue', onPressed: _code.length == 6 ? () => Navigator.of(context).pop(true) : null),
-        ],
       ),
     );
   }

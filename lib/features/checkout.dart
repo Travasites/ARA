@@ -7,23 +7,141 @@ import '../app/nav.dart';
 import '../data/city.dart';
 import '../motion/routes.dart';
 import '../motion/signature.dart';
+import '../services/services.dart';
 import '../state/app_state.dart';
 import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
 import '../ui/art/art.dart';
 import '../ui/icons/ara_icon.dart';
 import '../ui/widgets/kit.dart';
+import 'arrival.dart';
 import 'bag.dart';
 import 'me.dart';
 import 'states.dart';
 
-/// Places the order and shows Order confirmed above the tabs.
-void completeOrder(BuildContext context) {
-  final order = AppScope.read(context).placeOrder();
-  Navigator.of(context).pushAndRemoveUntil(
-    AraRoute<void>(builder: (_) => ConfirmedScreen(order: order), settings: const RouteSettings(name: '/confirmed')),
-    (r) => r.settings.name == Nav.shellName || r.isFirst,
-  );
+/// Places the order and shows Order confirmed above the tabs. Returns false,
+/// with a message on screen, if it didn't go through; the bag is kept.
+Future<bool> completeOrder(BuildContext context) async {
+  final state = AppScope.read(context);
+  if (state.placing) return false;
+  final nav = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final order = await state.submitOrder();
+    if (!nav.mounted) return true;
+    nav.pushAndRemoveUntil(
+      AraRoute<void>(builder: (_) => ConfirmedScreen(order: order), settings: const RouteSettings(name: '/confirmed')),
+      (r) => r.settings.name == Nav.shellName || r.isFirst,
+    ).ignore();
+    return true;
+  } on AraFailure catch (f) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(f.message)));
+    return false;
+  }
+}
+
+/// Opens checkout, asking a guest to sign in first.
+Future<void> startCheckout(BuildContext context) async {
+  final state = AppScope.read(context);
+  if (state.live && !state.signedIn) {
+    final ok = await Nav.push<bool>(context, const SignInScreen(returnAfter: true), name: '/sign-in');
+    if (ok != true || !context.mounted) return;
+  }
+  await Nav.push<void>(context, const DeliveryScreen(), name: '/delivery');
+}
+
+/// Edits where orders go. Closes with true once saved.
+class AddressSheet extends StatefulWidget {
+  const AddressSheet({super.key});
+
+  @override
+  State<AddressSheet> createState() => _AddressSheetState();
+}
+
+class _AddressSheetState extends State<AddressSheet> {
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _landmark = TextEditingController();
+  bool _filled = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filled) return;
+    _filled = true;
+    final state = AppScope.read(context);
+    _phone.text = state.phone;
+    _address.text = state.addressLines;
+    _landmark.text = state.landmark;
+  }
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _address.dispose();
+    _landmark.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_address.text.trim().length < 5) {
+      setState(() => _error = 'Enter your street and area.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AppScope.read(context).saveDetails(phone: _phone.text.trim(), address: _address.text.trim(), landmark: _landmark.text.trim());
+      if (mounted) Navigator.of(context).pop(true);
+    } on AraFailure catch (f) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = f.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        children: [
+          const SerifTitle('Delivery address', size: 26),
+          const SizedBox(height: 18),
+          AraField(label: 'Address', hint: 'House, street and area', controller: _address, maxLines: 3, maxLength: 300, textCapitalization: TextCapitalization.words, autofill: const [AutofillHints.fullStreetAddress]),
+          const SizedBox(height: 14),
+          AraField(label: 'Landmark', hint: 'e.g. Blue gate after the pharmacy', controller: _landmark, maxLength: 120),
+          const SizedBox(height: 14),
+          AraField(label: 'Phone for the rider', hint: AppScope.of(context).city.phoneHint, controller: _phone, maxLength: 30, keyboardType: TextInputType.phone, autofill: const [AutofillHints.telephoneNumber]),
+          if (_error case final message?) ...[
+            const SizedBox(height: 14),
+            Semantics(liveRegion: true, child: InfoStrip(glyph: AraGlyph.info, tone: StripTone.laterite, child: Text(message))),
+          ],
+          const SizedBox(height: 22),
+          AraButton(_busy ? 'Saving…' : 'Save address', onPressed: _busy ? null : _save),
+        ],
+      );
+}
+
+/// Opens the address sheet, or says why the shared demo's address is fixed.
+Future<bool> editAddress(BuildContext context) async {
+  final state = AppScope.read(context);
+  if (!state.live) {
+    await Nav.push<void>(context, const SettingsScreen(), name: '/settings');
+    return false;
+  }
+  if (state.isSharedDemo) {
+    showNote(context, AraProblem.demoLocked.message);
+    return false;
+  }
+  return await showAraSheet<bool>(context, (_) => const AddressSheet(), heightFactor: 0.8) ?? false;
 }
 
 // ─────────────────────────────── 20 · Delivery ───────────────────────────────
@@ -58,16 +176,15 @@ class DeliveryScreen extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(state.addressTitle, style: AraType.sans(14, weight: FontWeight.w700)),
-                        Text(state.addressLines, style: AraType.sans(14, height: 1.5)),
-                        Text('Landmark: ${state.landmark}', style: AraType.sans(13, color: AraColors.stone, height: 1.5)),
+                        Text(state.addressLines.isEmpty ? 'No address yet' : state.addressLines, maxLines: 6, overflow: TextOverflow.ellipsis, style: AraType.sans(14, height: 1.5)),
+                        if (state.landmark.isNotEmpty) Text('Landmark: ${state.landmark}', style: AraType.sans(13, color: AraColors.stone, height: 1.5)),
                       ]),
                     ),
-                    AraButton('Edit', kind: AraButtonKind.quiet, upper: false, expand: false, height: 36, fontSize: 13,
-                        onPressed: () => Nav.push<void>(context, const SettingsScreen(), name: '/settings')),
+                    AraButton(state.addressLines.isEmpty ? 'Add' : 'Edit', kind: AraButtonKind.quiet, upper: false, expand: false, height: 36, fontSize: 13, onPressed: () => editAddress(context)),
                   ]),
                 ),
-                const SizedBox(height: 10),
-                AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () => showNote(context, 'Adds another address in the live app.')),
+                if (!state.live) const SizedBox(height: 10),
+                if (!state.live) AraButton('Add another address', kind: AraButtonKind.subtle, upper: false, glyph: AraGlyph.plus, onPressed: () => showNote(context, 'Adds another address in the live app.')),
                 const SizedBox(height: 26),
                 const Eyebrow('When'),
                 const SizedBox(height: 10),
@@ -95,14 +212,20 @@ class DeliveryScreen extends StatelessWidget {
                   ])),
                 ),
                 const SizedBox(height: 22),
-                AraField(label: 'Note for the rider', hint: 'e.g. Call when at the gate', onChanged: (v) => state.riderNote = v),
+                if (state.isSharedDemo)
+                  const InfoStrip(glyph: AraGlyph.info, child: Text('You’re using the shared demo account, so orders go to this sample address and notes aren’t kept.'))
+                else
+                  AraField(label: 'Note for the rider', hint: 'e.g. Call when at the gate', maxLength: 300, onChanged: (v) => state.riderNote = v),
               ]),
             ),
           ],
         ),
       ),
       bottomNavigationBar: BottomActions(children: [
-        AraButton('Continue to payment', onPressed: () => Nav.push<void>(context, const PaymentScreen(), name: '/payment')),
+        AraButton('Continue to payment', onPressed: () async {
+          if (state.needsAddress && !await editAddress(context)) return;
+          if (context.mounted) await Nav.push<void>(context, const PaymentScreen(), name: '/payment');
+        }),
       ]),
     );
   }
@@ -261,7 +384,7 @@ class ReviewScreen extends StatelessWidget {
                   'Delivery',
                   Text.rich(TextSpan(style: AraType.sans(14, height: 1.55), children: [
                     TextSpan(text: state.slot.titleFor(city), style: AraType.sans(14, weight: FontWeight.w700)),
-                    TextSpan(text: ' · ${state.deliveryFee == 0 ? 'Free' : money(state.deliveryFee, city)}\n${state.addressLines.replaceAll('\n', ', ')}'),
+                    TextSpan(text: ' · ${state.deliveryFee == 0 ? 'Free' : money(state.deliveryFee, city)}${state.addressLines.isEmpty ? '' : '\n${state.addressLines.replaceAll('\n', ', ')}'}'),
                   ])),
                   () => Navigator.of(context).popUntil((r) => r.settings.name == '/delivery' || r.isFirst),
                 ),
@@ -317,6 +440,18 @@ class ReviewScreen extends StatelessWidget {
   }
 }
 
+/// Payments are not part of this demo, so every payment screen says so.
+class _DemoPaymentNote extends StatelessWidget {
+  const _DemoPaymentNote();
+
+  @override
+  Widget build(BuildContext context) => const InfoStrip(
+        glyph: AraGlyph.info,
+        tone: StripTone.heat,
+        child: Text('This is a demo. Don’t send money: the order goes through when you press the button.'),
+      );
+}
+
 class _CardSheet extends StatelessWidget {
   const _CardSheet();
 
@@ -330,16 +465,21 @@ class _CardSheet extends StatelessWidget {
         const SizedBox(height: 6),
         const BodyText('Demo build. In the live app these fields come from the payment partner, so ÀRÀ never handles card numbers.', size: 13),
         const SizedBox(height: 18),
-        const AraField(label: 'Card number', hint: '0000 0000 0000 0000', keyboardType: TextInputType.number),
-        const SizedBox(height: 12),
-        const Row(children: [
-          Expanded(child: AraField(label: 'Expiry', hint: 'MM/YY', keyboardType: TextInputType.datetime)),
-          SizedBox(width: 12),
-          Expanded(child: AraField(label: 'CVC', hint: '000', keyboardType: TextInputType.number)),
-        ]),
+        // The live demo has no card fields, so nobody can type a real card number into it.
+        if (state.live)
+          const _DemoPaymentNote()
+        else ...const [
+          AraField(label: 'Card number', hint: '0000 0000 0000 0000', keyboardType: TextInputType.number),
+          SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: AraField(label: 'Expiry', hint: 'MM/YY', keyboardType: TextInputType.datetime)),
+            SizedBox(width: 12),
+            Expanded(child: AraField(label: 'CVC', hint: '000', keyboardType: TextInputType.number)),
+          ]),
+        ],
         const SizedBox(height: 24),
         // completeOrder clears every route above the tabs, this sheet included.
-        AraButton('Pay ${money(state.total, state.city)}', kind: AraButtonKind.primary, glyph: AraGlyph.lock, onPressed: () => completeOrder(context)),
+        AraButton(state.placing ? 'Placing your order…' : 'Pay ${money(state.total, state.city)}', kind: AraButtonKind.primary, glyph: AraGlyph.lock, onPressed: state.placing ? null : () => completeOrder(context)),
       ]),
     );
   }
@@ -356,6 +496,7 @@ class _UssdSheet extends StatelessWidget {
       child: FillOrScroll(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SerifTitle('Pay with USSD', size: 26),
         const SizedBox(height: 8),
+        if (state.live) const Padding(padding: EdgeInsets.only(bottom: 12), child: _DemoPaymentNote()),
         BodyText('Dial your bank’s code below from the phone linked to your account, then approve ${money(state.total, state.city)}.', size: 13.5),
         const SizedBox(height: 18),
         PaperCard(
@@ -366,7 +507,7 @@ class _UssdSheet extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const Spacer(),
-        AraButton("I've approved it", onPressed: () => completeOrder(context)),
+        AraButton(state.placing ? 'Placing your order…' : "I've approved it", onPressed: state.placing ? null : () => completeOrder(context)),
       ])),
     );
   }
@@ -444,7 +585,7 @@ class PayTransferScreen extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: 14),
-                InfoStrip(
+                if (state.live) const _DemoPaymentNote() else InfoStrip(
                   glyph: AraGlyph.clock,
                   tone: StripTone.lagoon,
                   child: Row(children: [
@@ -459,7 +600,7 @@ class PayTransferScreen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: BottomActions(children: [
-        AraButton("I've sent the money", onPressed: () => completeOrder(context)),
+        AraButton(state.placing ? 'Placing your order…' : "I've sent the money", onPressed: state.placing ? null : () => completeOrder(context)),
         AraButton('Use another method', kind: AraButtonKind.subtle, upper: false,
             onPressed: () => Navigator.of(context).popUntil((r) => r.settings.name == '/payment' || r.isFirst)),
       ]),
@@ -526,7 +667,11 @@ class _PayPhoneScreenState extends State<PayPhoneScreen> with SingleTickerProvid
   void _approved() {
     setState(() => _stage = 2);
     _t = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) completeOrder(context);
+      if (mounted) {
+        completeOrder(context).then((ok) {
+          if (!ok && mounted) setState(() => _stage = 1);
+        }).ignore();
+      }
     });
   }
 
@@ -590,6 +735,7 @@ class _PayPhoneScreenState extends State<PayPhoneScreen> with SingleTickerProvid
                 const SizedBox(height: 10),
                 BodyText('A $method prompt from ÀRÀ is on its way. Enter your PIN there, never in this app.', align: TextAlign.center, size: 14),
                 const SizedBox(height: 22),
+                if (state.live) const Padding(padding: EdgeInsets.only(bottom: 14), child: _DemoPaymentNote()),
                 PaperCard(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
                   child: Semantics(
@@ -685,7 +831,7 @@ class ConfirmedScreen extends StatelessWidget {
                       ]),
                     ),
                     AraButton('Track', kind: AraButtonKind.quiet, upper: false, expand: false, height: 40, fontSize: 13,
-                        onPressed: () => Nav.push<void>(context, const TrackingScreen(), name: '/tracking')),
+                        onPressed: () => Nav.push<void>(context, TrackingScreen(orderId: order.id), name: '/tracking')),
                   ]),
                 ),
                 const SizedBox(height: 16),
@@ -722,7 +868,7 @@ class ConfirmedScreen extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: BottomActions(children: [
-        AraButton('Track my order', onPressed: () => Nav.push<void>(context, const TrackingScreen(), name: '/tracking')),
+        AraButton('Track my order', onPressed: () => Nav.push<void>(context, TrackingScreen(orderId: order.id), name: '/tracking')),
         AraButton('Back to the maison', kind: AraButtonKind.subtle, onPressed: () => Nav.goTab(context, Tabs.maison)),
       ]),
     );

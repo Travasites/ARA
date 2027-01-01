@@ -49,3 +49,9 @@ app.*.map.json
 
 # device_preview DevTools bundle (49 MB); see third_party/device_preview/PATCH.md
 /third_party/device_preview/extension/
+
+node_modules/
+
+.vercel/
+.flutter/
+.env*

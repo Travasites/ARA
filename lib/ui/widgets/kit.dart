@@ -811,6 +811,10 @@ class AraField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.showLabel = true,
     this.style,
+    this.obscure = false,
+    this.autofill,
+    this.onSubmitted,
+    this.suffix,
   });
   final String label;
   final String? hint;
@@ -824,6 +828,10 @@ class AraField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final bool showLabel;
   final TextStyle? style;
+  final bool obscure;
+  final Iterable<String>? autofill;
+  final ValueChanged<String>? onSubmitted;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -843,6 +851,11 @@ class AraField extends StatelessWidget {
           autofocus: autofocus,
           onChanged: onChanged,
           textCapitalization: textCapitalization,
+          obscureText: obscure,
+          autocorrect: !obscure && keyboardType != TextInputType.emailAddress,
+          enableSuggestions: !obscure,
+          autofillHints: autofill,
+          onSubmitted: onSubmitted,
           style: style ?? AraType.sans(16, color: AraColors.ink),
           decoration: InputDecoration(
             hintText: hint,
@@ -853,6 +866,7 @@ class AraField extends StatelessWidget {
             filled: true,
             fillColor: AraColors.paper,
             prefixIcon: prefix,
+            suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             enabledBorder: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: AraColors.line)),
             focusedBorder: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: AraColors.ink, width: 1.5)),
@@ -926,7 +940,7 @@ class ScentCard extends StatelessWidget {
         onTap: onTap,
         scale: 0.98,
         focusRadius: AraRadii.tile,
-        semanticLabel: '${scent.name}, ${scent.family}. Sample from ${money(bottlePrice(city, Volume.ml2), city)}',
+        semanticLabel: '${scent.name}, ${scent.family}. Sample from ${money(bottlePrice(city, Volume.ml2, scent.id), city)}',
         child: ExcludeSemantics(
           child: SizedBox(
             width: w,
@@ -949,7 +963,7 @@ class ScentCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(scent.name, style: AraType.serif(17)),
                 const SizedBox(height: 2),
-                Text('Sample from ${money(bottlePrice(city, Volume.ml2), city)}', style: AraType.sans(12.5, color: AraColors.stone)),
+                Text('Sample from ${money(bottlePrice(city, Volume.ml2, scent.id), city)}', style: AraType.sans(12.5, color: AraColors.stone)),
               ],
             ),
           ),

@@ -420,7 +420,7 @@ class StoryScreen extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(s.name, style: AraType.serif(18)),
-              Text('Sample ${money(bottlePrice(city, Volume.ml2), city)} · 50 ml ${money(bottlePrice(city, Volume.ml50), city)}',
+              Text('Sample ${money(bottlePrice(city, Volume.ml2, s.id), city)} · 50 ml ${money(bottlePrice(city, Volume.ml50, s.id), city)}',
                   style: AraType.sans(12.5, color: AraColors.stone)),
             ]),
           ),

@@ -99,8 +99,41 @@ class OfflineState extends StatelessWidget {
           const SizedBox(height: 10),
           const BodyText('You can still read scent notes, heat guides and your certificates.', align: TextAlign.center),
           const SizedBox(height: 24),
-          AraButton('Try again', glyph: AraGlyph.refresh, onPressed: () => AppScope.read(context).setFlag('qa.offline', false)),
+          AraButton('Try again', glyph: AraGlyph.refresh, onPressed: () => AppScope.read(context).retry()),
         ]),
+      );
+}
+
+/// Something failed on our side, with a way to try again.
+class ErrorState extends StatelessWidget {
+  const ErrorState({super.key, required this.what, required this.onRetry});
+
+  /// What didn't load, such as 'your orders'.
+  final String what;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+        child: Column(children: [
+          SerifTitle('We couldn’t load $what', size: 24, align: TextAlign.center),
+          const SizedBox(height: 10),
+          const BodyText('Something went wrong on our side. Please try again.', align: TextAlign.center),
+          const SizedBox(height: 20),
+          AraButton('Try again', kind: AraButtonKind.subtle, glyph: AraGlyph.refresh, onPressed: onRetry),
+        ]),
+      );
+}
+
+/// Placeholder cards while a list of orders loads.
+class OrdersSkeleton extends StatelessWidget {
+  const OrdersSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        label: 'Loading orders',
+        child: const Column(children: [SkeletonBox(height: 120), SizedBox(height: 12), SkeletonBox(height: 120), SizedBox(height: 12), SkeletonBox(height: 120)]),
       );
 }
 

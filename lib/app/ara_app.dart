@@ -29,7 +29,40 @@ class AraApp extends StatelessWidget {
           value: SystemUiOverlayStyle.dark,
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 2,
-            child: child ?? const SizedBox.shrink(),
+            child: WideFrame(child: child ?? const SizedBox.shrink()),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The screens are drawn for a phone. On a tablet or a wide browser window they
+/// sit in a centred column, so nothing stretches out of shape.
+class WideFrame extends StatelessWidget {
+  const WideFrame({super.key, required this.child});
+  final Widget child;
+
+  static const double maxWidth = 520;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final wide = media.size.width > maxWidth + 80;
+    // The same widgets at every width, so resizing the window keeps your place.
+    return ColoredBox(
+      color: AraColors.sand,
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: wide ? const Border.symmetric(vertical: BorderSide(color: AraColors.line)) : null),
+          child: SizedBox(
+            width: wide ? maxWidth : media.size.width,
+            child: ClipRect(
+              child: MediaQuery(
+                data: wide ? media.copyWith(size: Size(maxWidth, media.size.height)) : media,
+                child: child,
+              ),
+            ),
           ),
         ),
       ),

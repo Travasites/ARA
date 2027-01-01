@@ -1,264 +1,196 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
 import '../data/catalog.dart';
 import '../data/city.dart';
+import '../services/local_store.dart';
+import '../services/services.dart';
+import 'models.dart';
 
-// ─────────────────────────────── Models ───────────────────────────────
-
-enum LineKind { bottle, discoverySet }
-
-@immutable
-class BagLine {
-  const BagLine.bottle(this.scentId, this.volume, {this.qty = 1})
-      : kind = LineKind.bottle,
-        picks = const [];
-  const BagLine.discoverySet(this.picks, {this.qty = 1})
-      : kind = LineKind.discoverySet,
-        scentId = null,
-        volume = null;
-
-  final LineKind kind;
-  final String? scentId;
-  final Volume? volume;
-  final List<String> picks;
-  final int qty;
-
-  Scent? get scent => scentId == null ? null : scentById(scentId!);
-
-  int unitPrice(City city) =>
-      kind == LineKind.bottle ? bottlePrice(city, volume!) : discoverySetPrice(city);
-
-  String get title => kind == LineKind.bottle ? scent!.name : 'Discovery set';
-  String get subtitle => kind == LineKind.bottle
-      ? '${scent!.concentration.split(' ').first} · ${volume!.label} · sealed'
-      : '${picks.length} × 2 ml · credited to a bottle';
-
-  BagLine withQty(int q) => kind == LineKind.bottle
-      ? BagLine.bottle(scentId!, volume!, qty: q)
-      : BagLine.discoverySet(picks, qty: q);
-
-  bool sameItem(BagLine o) =>
-      kind == o.kind && scentId == o.scentId && volume == o.volume && _sameList(picks, o.picks);
-}
-
-bool _sameList(List<String> a, List<String> b) {
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
-}
-
-/// Credit from an earlier 2 ml sample or discovery set, usable on a full bottle.
-@immutable
-class SampleCredit {
-  const SampleCredit({required this.label, required this.scentId, required this.expires, required this.from});
-  final String label;
-
-  /// null = any full bottle (discovery set credit); otherwise only that scent.
-  final String? scentId;
-  final DateTime expires;
-  final String from;
-}
-
-enum GiftWrap {
-  adire('Adire indigo', 0xFF141B30, free: true),
-  laterite('Laterite', 0xFFA4482B),
-  ivory('Ivory & brass', 0xFFF4EEE4);
-
-  const GiftWrap(this.label, this.argb, {this.free = false});
-  final String label;
-  final int argb;
-  final bool free;
-}
-
-@immutable
-class GiftOptions {
-  const GiftOptions({
-    this.enabled = false,
-    this.wrap = GiftWrap.adire,
-    this.note = '',
-    this.hidePrices = true,
-    this.sendToSomeoneElse = false,
-    this.deliverOnDate = false,
-  });
-  final bool enabled;
-  final GiftWrap wrap;
-  final String note;
-  final bool hidePrices;
-  final bool sendToSomeoneElse;
-  final bool deliverOnDate;
-
-  GiftOptions copyWith({bool? enabled, GiftWrap? wrap, String? note, bool? hidePrices, bool? sendToSomeoneElse, bool? deliverOnDate}) =>
-      GiftOptions(
-        enabled: enabled ?? this.enabled,
-        wrap: wrap ?? this.wrap,
-        note: note ?? this.note,
-        hidePrices: hidePrices ?? this.hidePrices,
-        sendToSomeoneElse: sendToSomeoneElse ?? this.sendToSomeoneElse,
-        deliverOnDate: deliverOnDate ?? this.deliverOnDate,
-      );
-}
-
-enum DeliverySlot {
-  fastest('Fastest', ''),
-  morning('Tomorrow, 10 am – 2 pm', 'Morning window'),
-  afternoon('Tomorrow, 2–6 pm', 'Afternoon window'),
-  collect('Collect from the maison', 'Ikoyi studio, from tomorrow 11 am');
-
-  const DeliverySlot(this.title, this.detail);
-  final String title;
-  final String detail;
-
-  String titleFor(City c) => this == DeliverySlot.fastest ? c.fastestSlot : title;
-  String detailFor(City c) => this == DeliverySlot.fastest
-      ? (c == City.lagos ? 'Order in the next 2 h 15 min' : 'Next-day delivery')
-      : (this == DeliverySlot.collect && c != City.lagos ? 'Partner boutique, from tomorrow 11 am' : detail);
-}
-
-enum PayKind { transfer, phone, card, ussd }
-
-@immutable
-class PayMethod {
-  const PayMethod(this.kind, this.title, this.detail, {this.popular = false});
-  final PayKind kind;
-  final String title;
-  final String detail;
-  final bool popular;
-
-  /// Shown in the order most people in each city choose.
-  static List<PayMethod> forCity(City city) => switch (city) {
-        City.lagos => const [
-            PayMethod(PayKind.transfer, 'Bank transfer', 'Pay to a one-time account. Confirms in about a minute.', popular: true),
-            PayMethod(PayKind.card, 'Card', 'Verve, Mastercard or Visa'),
-            PayMethod(PayKind.ussd, 'USSD', 'Dial a code from any phone'),
-          ],
-        City.accra => const [
-            PayMethod(PayKind.phone, 'MTN MoMo', 'Approve on your phone with your PIN', popular: true),
-            PayMethod(PayKind.phone, 'Other mobile money', 'Approve on your phone'),
-            PayMethod(PayKind.card, 'Card', 'Mastercard or Visa'),
-          ],
-        City.nairobi => const [
-            PayMethod(PayKind.phone, 'M-Pesa', 'A prompt appears on your phone. Enter your PIN.', popular: true),
-            PayMethod(PayKind.card, 'Card', 'Mastercard or Visa'),
-          ],
-      };
-}
-
-enum OrderStage { confirmed, packed, withRider, delivered }
-
-@immutable
-class Order {
-  const Order({
-    required this.id,
-    required this.placedLabel,
-    required this.summary,
-    required this.total,
-    required this.city,
-    required this.slotLabel,
-    required this.stage,
-    required this.handOverCode,
-    this.returnable = false,
-    this.returnWindowClosed = false,
-  });
-  final String id;
-  final String placedLabel;
-  final String summary;
-  final int total;
-  final City city;
-  final String slotLabel;
-  final OrderStage stage;
-  final String handOverCode;
-  final bool returnable;
-  final bool returnWindowClosed;
-}
-
-@immutable
-class Certificate {
-  const Certificate({
-    required this.serial,
-    required this.scentId,
-    required this.volume,
-    required this.batch,
-    required this.filled,
-    required this.firstVerified,
-  });
-  final String serial;
-  final String scentId;
-  final Volume volume;
-  final String batch;
-  final String filled;
-  final String firstVerified;
-}
-
-enum VerifyOutcome { genuineFirst, genuineAgain, seenElsewhere, notRecognised }
-
-@immutable
-class VerifyResult {
-  const VerifyResult(this.outcome, [this.certificate]);
-  final VerifyOutcome outcome;
-  final Certificate? certificate;
-}
-
-class FinderQuestion {
-  const FinderQuestion(this.title, this.hint, this.options, {this.max = 1});
-  final String title;
-  final String hint;
-
-  /// key → (label, detail)
-  final List<(String, String, String)> options;
-  final int max;
-}
-
-const finderQuestions = [
-  FinderQuestion('Which families draw you in?', 'Pick up to two.', [
-    ('fresh', 'Fresh', 'Citrus, sea air, clean'),
-    ('floral', 'Floral', 'Petals, soft and bright'),
-    ('woody', 'Woody & spicy', 'Pepper, incense, woods'),
-    ('amber', 'Amber & sweet', 'Cocoa, vanilla, resins'),
-    ('green', 'Green', 'Tea, leaves, first rain'),
-  ], max: 2),
-  FinderQuestion('How sweet do you like it?', 'Pick one.', [
-    ('not', 'Not sweet', 'Dry and crisp'),
-    ('little', 'A little', 'Soft fruit or flowers'),
-    ('sweet', 'Rich and sweet', 'Warm, gourmand'),
-  ]),
-  FinderQuestion('When will you wear it most?', 'Pick up to two.', [
-    ('day', 'In the day heat', 'Outdoors, 28°C and up'),
-    ('office', 'In air-con', 'Office, car, malls'),
-    ('night', 'Evenings out', 'Dinners, parties, dates'),
-    ('rain', 'Rainy season', 'Cooler, humid days'),
-  ], max: 2),
-  FinderQuestion('How noticeable should it be?', 'Pick one.', [
-    ('soft', 'Close to the skin', 'Only people near you notice'),
-    ('moderate', 'Noticeable', 'A soft trail'),
-    ('strong', 'Room-filling', 'It arrives before you'),
-  ]),
-  FinderQuestion('Any notes to avoid?', 'Pick any, or none.', [
-    ('no-oud', 'Oud and smoke', ''),
-    ('no-floral', 'Strong florals', ''),
-    ('no-sweet', 'Sweet notes', ''),
-    ('none', 'Nothing to avoid', ''),
-  ], max: 4),
-];
-
-@immutable
-class FinderMatch {
-  const FinderMatch(this.scent, this.percent, this.reason);
-  final Scent scent;
-  final int percent;
-  final String reason;
-}
+export 'models.dart';
 
 // ─────────────────────────────── State ───────────────────────────────
 
-/// Front-end app state with mock data. Replace the seeded values with real
-/// services when the back end is connected.
+enum LoadStatus { loading, ready, error }
+
+/// What the customer's screens show and do. With [services] it runs on the real
+/// back end; without them (tests and the design gallery) it uses sample data.
 class AppState extends ChangeNotifier {
-  AppState({bool seed = true}) {
-    if (seed) _seed();
+  AppState({bool seed = true, this.services, this.store}) {
+    Stock.clear();
+    if (live) {
+      _restore();
+    } else if (seed) {
+      _seed();
+    }
+  }
+
+  final AraServices? services;
+  final LocalStore? store;
+  bool get live => services != null;
+
+  bool _disposed = false;
+  Timer? _saveTimer;
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+    if (store != null) {
+      _saveTimer?.cancel();
+      _saveTimer = Timer(const Duration(milliseconds: 250), saveNow);
+    }
+  }
+
+  // ── Kept on this device ──
+
+  Future<void> saveNow() async {
+    _saveTimer?.cancel();
+    await store?.write({
+      'city': _city.name,
+      'welcomed': _welcomed,
+      'bag': [for (final l in _bag) l.toJson()],
+      'saved': _saved.toList(),
+      'picks': _picks,
+      'certificates': [for (final c in _certificates) c.toJson()],
+      'flags': {for (final e in _flags.entries) if (!e.key.startsWith('qa.')) e.key: e.value},
+    });
+  }
+
+  void _restore() {
+    final j = store?.read();
+    if (j == null) return;
+    try {
+      _city = City.values.byName(j['city'] as String);
+      _welcomed = j['welcomed'] as bool;
+      _bag.addAll((j['bag'] as List).cast<Map<String, dynamic>>().map(BagLine.fromJson).nonNulls);
+      _saved.addAll((j['saved'] as List).cast<String>());
+      _picks.addAll((j['picks'] as List).cast<String>());
+      _certificates.addAll((j['certificates'] as List).cast<Map<String, dynamic>>().map(Certificate.fromJson));
+      _flags.addAll((j['flags'] as Map).cast<String, bool>());
+    } on Object {
+      // Saved by an older version: keep whatever was read.
+    }
+  }
+
+  bool _welcomed = false;
+
+  /// True once someone has been past the sign-in screen on this device.
+  bool get welcomed => _welcomed || _signedIn;
+
+  // ── Loading from the back end ──
+
+  LoadStatus _catalogue = LoadStatus.loading;
+  LoadStatus get catalogueStatus => live ? _catalogue : LoadStatus.ready;
+  LoadStatus _ordersStatus = LoadStatus.loading;
+  LoadStatus get ordersStatus => live ? _ordersStatus : LoadStatus.ready;
+  bool _netDown = false;
+  StreamSubscription<bool>? _authSub;
+  StreamSubscription<void>? _orderSub;
+  Account? _account;
+  Account? get account => _account;
+  bool get isOwner => _account?.isOwner ?? false;
+  bool get isSharedDemo => _account?.isDemo ?? false;
+
+  /// Loads everything. Called once when the app opens.
+  Future<void> start() async {
+    final s = services;
+    if (s == null) return;
+    _authSub = s.auth.signedInChanges.listen((signedIn) {
+      if (!signedIn && _signedIn) _forgetAccount();
+    });
+    await Future.wait([loadCatalogue(), loadAccount()]);
+  }
+
+  /// Tries again after a lost connection or an error.
+  Future<void> retry() async {
+    setFlag('qa.offline', false);
+    if (live) await Future.wait([loadCatalogue(), loadAccount()]);
+  }
+
+  void _note(AraFailure f) => _netDown = f.problem == AraProblem.offline;
+
+  Future<void> loadCatalogue() async {
+    if (_catalogue == LoadStatus.error) {
+      _catalogue = LoadStatus.loading;
+      notifyListeners();
+    }
+    try {
+      final items = await services!.catalogue.load();
+      if (_disposed) return;
+      Stock.set(prices: {for (final i in items) i.id: i.prices}, soldOut: {for (final i in items) if (!i.available) i.id});
+      _catalogue = LoadStatus.ready;
+      _netDown = false;
+    } on AraFailure catch (f) {
+      _note(f);
+      // Keep showing the prices already loaded; the server checks them again at checkout.
+      if (_catalogue != LoadStatus.ready) _catalogue = LoadStatus.error;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadAccount() async {
+    try {
+      final a = await services!.auth.load();
+      if (_disposed) return;
+      _account = a;
+      _signedIn = a != null;
+      if (a == null) {
+        _ordersStatus = LoadStatus.ready;
+      } else {
+        _welcomed = true;
+        _orderSub ??= services!.orders.changes().listen((_) => loadOrders());
+        await loadOrders();
+      }
+    } on AraFailure catch (f) {
+      _note(f);
+      _ordersStatus = LoadStatus.error;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadOrders() async {
+    if (!live || !_signedIn) return;
+    if (_ordersStatus == LoadStatus.error) {
+      _ordersStatus = LoadStatus.loading;
+      notifyListeners();
+    }
+    final who = _account?.id;
+    try {
+      final (orders, credits) = await (services!.orders.mine(), services!.orders.credits()).wait;
+      // Someone signed out or switched account while this was loading.
+      if (_disposed || _account?.id != who) return;
+      _liveOrders = orders;
+      _credits
+        ..clear()
+        ..addAll(credits);
+      _ordersStatus = LoadStatus.ready;
+      _netDown = false;
+    } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (e) {
+      final cause = (e.errors.$1 ?? e.errors.$2)?.error;
+      _note(cause is AraFailure ? cause : const AraFailure(AraProblem.other));
+      if (_liveOrders.isEmpty) _ordersStatus = LoadStatus.error;
+    }
+    notifyListeners();
+  }
+
+  void _forgetAccount() {
+    _orderSub?.cancel();
+    _orderSub = null;
+    _account = null;
+    _signedIn = false;
+    _liveOrders = [];
+    _credits.clear();
+    // The next person on this device must not see these.
+    _bag.clear();
+    _saved.clear();
+    _certificates.clear();
+    _gift = const GiftOptions();
+    riderNote = '';
+    notifyListeners();
   }
 
   // Region
@@ -274,21 +206,61 @@ class AppState extends ChangeNotifier {
   // Account
   bool _signedIn = false;
   bool get signedIn => _signedIn;
-  String get displayName => _signedIn ? 'Tolu A.' : 'Guest';
-  String get initials => _signedIn ? 'TA' : 'G';
-  void signIn() {
-    _signedIn = true;
-    notifyListeners();
+  String get displayName => !_signedIn ? 'Guest' : (_account == null ? 'Tolu A.' : (_account!.name.isEmpty ? 'My account' : _account!.name));
+  String get initials {
+    final words = displayName.split(' ').where((w) => w.isNotEmpty);
+    return !_signedIn ? 'G' : words.take(2).map((w) => w.characters.first.toUpperCase()).join();
+  }
+
+  /// Signs in. Throws an [AraFailure] with a message to show if it doesn't work.
+  Future<void> signIn([String email = '', String password = '']) async {
+    if (!live) {
+      _signedIn = true;
+      notifyListeners();
+      return;
+    }
+    await services!.auth.signIn(email, password);
+    await loadAccount();
+    if (!_signedIn) throw const AraFailure(AraProblem.offline);
+  }
+
+  /// Returns false if the person has to confirm their email before signing in.
+  Future<bool> signUp({required String name, required String email, required String password}) async {
+    if (!live) {
+      await signIn();
+      return true;
+    }
+    if (!await services!.auth.signUp(name: name, email: email, password: password)) return false;
+    await loadAccount();
+    return true;
   }
 
   void continueAsGuest() {
-    _signedIn = false;
+    _welcomed = true;
     notifyListeners();
   }
 
-  void signOut() {
-    _signedIn = false;
-    notifyListeners();
+  Future<void> signOut() async {
+    try {
+      await services?.auth.signOut();
+    } on AraFailure {
+      // Offline: still sign out on this device.
+    }
+    _forgetOrReset();
+  }
+
+  void _forgetOrReset() {
+    if (live) {
+      _forgetAccount();
+    } else {
+      _signedIn = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    await services?.auth.deleteAccount();
+    _forgetOrReset();
   }
 
   // Tabs: 0 Maison, 1 Shop, 2 Bag, 3 Me (Verify is the centre button).
@@ -338,7 +310,7 @@ class AppState extends ChangeNotifier {
   final List<SampleCredit> _credits = [];
   List<SampleCredit> get credits => List.unmodifiable(_credits);
   int creditValue(SampleCredit c) =>
-      c.scentId == null ? discoverySetPrice(_city) : bottlePrice(_city, Volume.ml2);
+      c.scentId == null ? discoverySetPrice(_city) : bottlePrice(_city, Volume.ml2, c.scentId!);
 
   /// Credits that apply to the current bag: each needs a full bottle it can sit on.
   List<SampleCredit> get appliedCredits {
@@ -371,13 +343,23 @@ class AppState extends ChangeNotifier {
   }
 
   String riderNote = '';
-  final String addressTitle = 'Home';
-  String get addressLines => switch (_city) {
+  String get addressTitle => 'Home';
+  String get addressLines => live ? (_account?.address ?? '') : _sampleAddress;
+  bool get needsAddress => live && addressLines.trim().isEmpty && _slot != DeliverySlot.collect;
+  String get phone => _account?.phone ?? '';
+
+  Future<void> saveDetails({required String phone, required String address, required String landmark}) async {
+    await services?.auth.saveDetails(phone: phone, address: address, landmark: landmark);
+    _account = _account?.withDetails(phone: phone, address: address, landmark: landmark);
+    notifyListeners();
+  }
+
+  String get _sampleAddress => switch (_city) {
         City.lagos => 'Flat 4B, 12 Palm Grove Close\nLekki Phase 1, Lagos',
         City.accra => 'House 7, Orchid Lane\nEast Legon, Accra',
         City.nairobi => 'Apartment 12, Jacaranda Court\nWestlands, Nairobi',
       };
-  String get landmark => 'Blue gate after the pharmacy';
+  String get landmark => live ? (_account?.landmark ?? '') : 'Blue gate after the pharmacy';
 
   /// The part of town in [addressLines], short enough for a certificate.
   String get area => switch (_city) {
@@ -411,11 +393,98 @@ class AppState extends ChangeNotifier {
 
   // Orders
   Order? _active;
-  Order? get activeOrder => _active;
+  List<Order> _liveOrders = [];
+
+  /// Orders still on their way, newest first.
+  List<Order> get activeOrders => live ? _liveOrders.where((o) => o.stage != OrderStage.delivered).toList() : [?_active];
+  Order? get activeOrder => activeOrders.firstOrNull;
   final List<Order> _past = [];
-  List<Order> get pastOrders => List.unmodifiable(_past);
+  List<Order> get pastOrders => live ? _liveOrders.where((o) => o.stage == OrderStage.delivered).toList() : List.unmodifiable(_past);
   int _orderSeq = 10482;
 
+  bool _placing = false;
+  bool get placing => _placing;
+  String? _draftKey;
+  String _clientRef = '';
+
+  /// Sends the bag as an order and returns it. Throws an [AraFailure] if it
+  /// doesn't go through; the bag is kept, and trying again can't order twice.
+  Future<Order> submitOrder() async {
+    if (!live) return placeOrder();
+    if (!_signedIn) throw const AraFailure(AraProblem.signedOut);
+    if (needsAddress) throw const AraFailure(AraProblem.addressNeeded);
+    if (_placing) throw const AraFailure(AraProblem.other);
+    final key = jsonEncode([_city.name, _slot.name, total, for (final l in _bag) l.toJson()]);
+    if (key != _draftKey) {
+      _draftKey = key;
+      _clientRef = _newUuid();
+    }
+    final sent = total;
+    final lines = [for (final l in _bag) OrderLine(itemId: l.itemId, name: l.kind == LineKind.bottle ? '${l.title} ${l.volume!.label}' : l.title, qty: l.qty, unitPrice: l.unitPrice(_city))];
+    _placing = true;
+    notifyListeners();
+    try {
+      final rowId = await services!.orders.place(OrderDraft(
+        clientRef: _clientRef,
+        city: _city,
+        lines: List.of(_bag),
+        slot: _slot,
+        address: _slot == DeliverySlot.collect && addressLines.isEmpty ? 'Collect from the maison' : addressLines,
+        landmark: landmark,
+        riderNote: riderNote,
+        gift: _gift.enabled ? _gift : null,
+        payment: payMethod.title,
+        expectedTotal: sent,
+      ));
+      _draftKey = null;
+      final city = _city, slot = _slot;
+      await loadOrders();
+      _bag.clear();
+      _gift = const GiftOptions();
+      riderNote = '';
+      transferDeadline = null;
+      return _liveOrders.where((o) => o.rowId == rowId).firstOrNull ??
+          // Placed, but the list couldn't load just now.
+          Order(
+            id: 'received',
+            rowId: rowId,
+            placedLabel: 'Today',
+            summary: lines.map((l) => l.name).join(' + '),
+            total: sent,
+            city: city,
+            slotLabel: slot.titleFor(city),
+            stage: OrderStage.confirmed,
+            handOverCode: '',
+            lines: lines,
+          );
+    } on AraFailure catch (f) {
+      _note(f);
+      if (f.problem == AraProblem.priceChanged || f.problem == AraProblem.soldOut) {
+        await Future.wait([loadCatalogue(), loadOrders()]);
+      }
+      rethrow;
+    } finally {
+      _placing = false;
+      notifyListeners();
+    }
+  }
+
+  static String _newUuid() {
+    final r = math.Random.secure();
+    final b = List.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
+  Future<void> requestReturn(Order o, String reason) async {
+    if (!live) return;
+    await services!.orders.requestReturn(o.rowId!, reason);
+    await loadOrders();
+  }
+
+  /// Places a sample order, for the design demo and tests.
   Order placeOrder() {
     final summary = _bag.map((l) => l.kind == LineKind.bottle ? '${l.title} ${l.volume!.label}' : 'Discovery set').join(' + ');
     final order = Order(
@@ -449,16 +518,7 @@ class AppState extends ChangeNotifier {
   void advanceActiveOrder() {
     final o = _active;
     if (o == null || o.stage == OrderStage.delivered) return;
-    _active = Order(
-      id: o.id,
-      placedLabel: o.placedLabel,
-      summary: o.summary,
-      total: o.total,
-      city: o.city,
-      slotLabel: o.slotLabel,
-      stage: OrderStage.values[o.stage.index + 1],
-      handOverCode: o.handOverCode,
-    );
+    _active = o.withStage(OrderStage.values[o.stage.index + 1]);
     notifyListeners();
   }
 
@@ -491,7 +551,7 @@ class AppState extends ChangeNotifier {
   }
 
   bool get reduceMotion => flag('app.reduceMotion');
-  bool get offline => flag('qa.offline');
+  bool get offline => flag('qa.offline') || _netDown;
 
   // Certificates & verification
   final List<Certificate> _certificates = [];
@@ -643,6 +703,10 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _saveTimer?.cancel();
+    _authSub?.cancel();
+    _orderSub?.cancel();
     tab.dispose();
     super.dispose();
   }
