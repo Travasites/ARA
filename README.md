@@ -123,6 +123,9 @@ Reduce motion follows the phone's setting, and can also be turned on in **Settin
 ## Regenerating icons
 
 ```bash
+pip install pillow
+python tool/gen_app_icons.py     # favicon, home screen and phone app icons
+
 pip install svg.path
 python3 tool/gen_icons.py      # rewrites lib/ui/icons/ara_glyphs.g.dart and design/icons/*.svg
 ```
