@@ -41,6 +41,8 @@ The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. It is sig
 2. Run `supabase/scripts/reset_demo.sql` to create the two demo logins and their sample orders.
 3. In **Authentication › URL Configuration**, set the Site URL to the live web address.
 
+The live project's migrations were applied through the Supabase connector, so its history has different version numbers. Don't run `supabase db push` against it.
+
 **Reset the demo data:** run `supabase/scripts/reset_demo.sql` again in the Supabase SQL editor.
 
 Everyone who signs up is a customer, and nobody can change their own role. The demo owner sees demo orders only, so real visitors' details stay private. Free Supabase projects pause after a period without use; open the Supabase dashboard to restore one.
