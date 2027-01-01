@@ -286,7 +286,7 @@ class PaymentScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 const InfoStrip(
                   glyph: AraGlyph.lock,
-                  child: Text('Payments are processed by a licensed payment partner. ÀRÀ never sees or stores your card number or PIN.'),
+                  child: Text('Payments are simulated in this demo. No money is taken, and no card number or PIN is asked for.'),
                 ),
                 const SizedBox(height: 18),
                 LineRow('Total to pay', money(state.total, city), strong: true),
@@ -463,7 +463,7 @@ class _CardSheet extends StatelessWidget {
       child: ListView(children: [
         const SerifTitle('Pay by card', size: 26),
         const SizedBox(height: 6),
-        const BodyText('Card details go to our payment partner. ÀRÀ never sees or stores your card number.', size: 13),
+        const BodyText('Card payments are simulated in this demo. No card number is stored.', size: 13),
         const SizedBox(height: 18),
         // The live demo has no card fields, so nobody can type a real card number into it.
         if (state.live)

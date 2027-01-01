@@ -119,12 +119,12 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(height: 4),
                 PressScaleRow(
                   minHeight: kTapTarget,
-                  label: '${s.rating} stars from ${s.reviewCount} sample reviews. Open reviews.',
+                  label: '${s.rating.toStringAsFixed(1)} stars from ${s.reviews.length} sample reviews. Open reviews.',
                   onTap: () => Nav.push<void>(context, ReviewsScreen(scentId: s.id), name: '/reviews'),
                   child: Row(children: [
                     const StarRow(size: 15),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('${s.rating} · ${s.reviewCount} sample reviews', style: AraType.sans(13, weight: FontWeight.w700))),
+                    Expanded(child: Text('${s.rating.toStringAsFixed(1)} · ${s.reviews.length} sample reviews', style: AraType.sans(13, weight: FontWeight.w700))),
                     const AraIcon(AraGlyph.chevron, size: 16, color: AraColors.stone),
                   ]),
                 ),
@@ -373,8 +373,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = scentById(widget.scentId);
-    final list = sampleReviews[s.id]!.where((r) => _tag == 'All' || r.tags.contains(_tag)).toList();
-    const bars = [(5, 0.82), (4, 0.12), (3, 0.04), (2, 0.01), (1, 0.01)];
+    final list = s.reviews.where((r) => _tag == 'All' || r.tags.contains(_tag)).toList();
+    final bars = [for (var n = 5; n > 0; n--) (n, s.reviews.where((r) => r.stars == n).length / s.reviews.length)];
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -387,11 +387,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 PaperCard(
                   child: Row(children: [
                     Column(children: [
-                      Text('${s.rating}', style: AraType.serif(46, height: 1)),
+                      Text(s.rating.toStringAsFixed(1), style: AraType.serif(46, height: 1)),
                       const SizedBox(height: 6),
                       const StarRow(size: 13),
                       const SizedBox(height: 4),
-                      Text('${s.reviewCount} samples', style: AraType.sans(11.5, color: AraColors.stone)),
+                      Text('${s.reviews.length} samples', style: AraType.sans(11.5, color: AraColors.stone)),
                     ]),
                     const SizedBox(width: 20),
                     Expanded(
@@ -405,7 +405,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(3),
-                                  child: LinearProgressIndicator(value: p, minHeight: 6, color: AraColors.brass, backgroundColor: AraColors.line),
+                                  child: LinearProgressIndicator(value: p, minHeight: 6, color: AraColors.brassDeep, backgroundColor: AraColors.line),
                                 ),
                               ),
                             ]),

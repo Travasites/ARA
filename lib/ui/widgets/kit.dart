@@ -728,7 +728,7 @@ class StarRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < 5; i++)
-              CustomPaint(size: Size.square(size), painter: _StarPainter(i < stars ? AraColors.brass : AraColors.line)),
+              CustomPaint(size: Size.square(size), painter: _StarPainter(i < stars ? AraColors.brassDeep : AraColors.line)),
           ],
         ),
       );
@@ -897,7 +897,7 @@ class AraField extends StatelessWidget {
             prefixIcon: prefix,
             suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            enabledBorder: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: AraColors.line)),
+            enabledBorder: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: AraColors.fieldLine)),
             focusedBorder: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: AraColors.ink, width: 1.5)),
             border: const OutlineInputBorder(borderRadius: radius),
           ),

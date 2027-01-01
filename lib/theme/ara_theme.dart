@@ -12,6 +12,7 @@ abstract final class AraColors {
   static const ivory = Color(0xFFF4EEE4); // Shea ivory
   static const paper = Color(0xFFFBF8F2);
   static const line = Color(0xFFE2D8C8);
+  static const fieldLine = Color(0xFF8F8576); // field edges, 3:1 on ivory and paper
   static const brass = Color(0xFFB8914F);
   static const brassText = Color(0xFF7A5A26); // brass that passes 4.5:1 on ivory
   static const brassLight = Color(0xFFD4B47A); // brass for text on indigo

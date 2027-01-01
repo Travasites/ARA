@@ -8,6 +8,7 @@ import '../motion/press_scale.dart';
 import '../motion/routes.dart';
 import '../motion/signature.dart';
 import '../services/services.dart';
+import '../services/supabase_services.dart' show Env;
 import '../state/app_state.dart';
 import '../theme/ara_theme.dart';
 import '../theme/motion.dart';
@@ -699,7 +700,7 @@ class SettingsScreen extends StatelessWidget {
                 LinkRow(glyph: AraGlyph.lock, title: 'Privacy', subtitle: 'What we keep and who can see it', onTap: () => Nav.push<void>(context, const PrivacyScreen(), name: '/privacy')),
                 LinkRow(glyph: AraGlyph.heart, title: 'Photo credits', subtitle: 'The photographers behind the pictures', onTap: () => Nav.push<void>(context, const CreditsScreen(), name: '/credits')),
                 // The gallery changes orders and bags with sample data, so it stays out of the live app.
-                if (!state.live) ...[
+                if (!Env.configured && !state.live) ...[
                   head('For the design team'),
                   LinkRow(glyph: AraGlyph.seal, title: 'Design QA gallery', subtitle: 'Icons, motion lab, every screen and state', onTap: () => Nav.push<void>(context, const DesignQaScreen(), name: '/qa')),
                   ToggleRow(title: 'Simulate offline', subtitle: 'Shows the offline banner and state', value: state.flag('qa.offline'), onChanged: (v) => state.setFlag('qa.offline', v)),

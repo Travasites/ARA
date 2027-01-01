@@ -52,8 +52,6 @@ class Scent {
     required this.heatAdvice,
     required this.tagline,
     required this.traits,
-    required this.rating,
-    required this.reviewCount,
     this.designSoldOut = const {},
   });
 
@@ -78,9 +76,9 @@ class Scent {
   /// Used by the Scent Finder and filters: families, moments, sweetness, strength.
   final Set<String> traits;
 
-  /// PLACEHOLDER ratings for layout.
-  final double rating;
-  final int reviewCount;
+  /// Sample reviews, and the average of their stars.
+  List<SampleReview> get reviews => sampleReviews[id]!;
+  double get rating => reviews.fold(0, (sum, r) => sum + r.stars) / reviews.length;
 
   /// Sold-out sizes in the design, used until live stock loads.
   final Set<String> designSoldOut;
@@ -120,8 +118,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Rich and warm: one spray in air-con, two for evenings out. Heat makes it project more, so go lighter outdoors. Store below 25°C.',
     tagline: 'Alligator pepper and oud for the hour the city lights up.',
     traits: {'woody', 'spicy', 'night', 'office', 'rich', 'strong'},
-    rating: 4.8,
-    reviewCount: 126,
   ),
   Scent(
     id: 'zobo',
@@ -149,8 +145,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Light at first spray and still soft by late afternoon. Two sprays on pulse points; layer over Kola Velvet for evenings.',
     tagline: 'Tart hibiscus and soft musk for bright afternoons.',
     traits: {'floral', 'day', 'office', 'little', 'moderate'},
-    rating: 4.7,
-    reviewCount: 94,
   ),
   Scent(
     id: 'harbour',
@@ -175,8 +169,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Built for 30°C and up: spray generously, it stays crisp. Reapply after four hours outdoors. Store below 25°C.',
     tagline: 'Sea salt and neroli that stay crisp in the midday sun.',
     traits: {'fresh', 'day', 'office', 'not', 'soft', 'moderate'},
-    rating: 4.8,
-    reviewCount: 112,
   ),
   Scent(
     id: 'rain',
@@ -204,8 +196,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Calm and office-safe. Two sprays last through a working day in air-con; a little more on humid, rainy days.',
     tagline: 'Black tea and first rain for cool, humid days.',
     traits: {'green', 'fresh', 'office', 'rain', 'not', 'soft'},
-    rating: 4.6,
-    reviewCount: 71,
   ),
   Scent(
     id: 'kola',
@@ -233,8 +223,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Rich and sweet: one spray outdoors, two at night. Best after sunset or in air-con.',
     tagline: 'Kola and cocoa for long nights out.',
     traits: {'amber', 'sweet', 'rich', 'night', 'strong'},
-    rating: 4.7,
-    reviewCount: 88,
   ),
   Scent(
     id: 'shea',
@@ -262,8 +250,6 @@ const List<Scent> catalog = [
     heatAdvice: 'Creamy and radiant: two sprays for daytime events, one for the office. Store below 25°C.',
     tagline: 'Creamy shea flower and tuberose for celebrations.',
     traits: {'floral', 'day', 'night', 'little', 'moderate'},
-    rating: 4.7,
-    reviewCount: 63,
     designSoldOut: {'100 ml'},
   ),
 ];
