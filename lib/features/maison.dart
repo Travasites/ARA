@@ -16,9 +16,9 @@ import 'shop.dart';
 
 /// Today's weather line per city. PLACEHOLDER: wire to a weather source later.
 ({double temp, String line, String scentId, String advice}) todayFor(City city) => switch (city) {
-      City.lagos => (temp: 33.0, line: 'A typical day in Lagos · 33°C, humid', scentId: 'harbour', advice: 'Fresh aquatics stay bright in the heat.'),
-      City.accra => (temp: 31.0, line: 'A typical day in Accra · 31°C, sunny', scentId: 'zobo', advice: 'Tart florals stay light through the afternoon.'),
-      City.nairobi => (temp: 24.0, line: 'A typical day in Nairobi · 24°C, showers', scentId: 'rain', advice: 'Green tea and first rain suit a cool, wet day.'),
+      City.lagos => (temp: 33.0, line: 'A typical Lagos day · 33°C', scentId: 'harbour', advice: 'Fresh aquatics stay bright in the heat.'),
+      City.accra => (temp: 31.0, line: 'A typical Accra day · 31°C', scentId: 'zobo', advice: 'Tart florals stay light through the afternoon.'),
+      City.nairobi => (temp: 24.0, line: 'A typical Nairobi day · 24°C', scentId: 'rain', advice: 'Green tea and first rain suit a cool, wet day.'),
     };
 
 // ─────────────────────────────── 4 · Maison home ───────────────────────────────

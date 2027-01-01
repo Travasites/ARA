@@ -27,6 +27,7 @@ class _ProductScreenState extends State<ProductScreen> {
   final _sampleKey = GlobalKey(debugLabel: 'product-sample');
   Volume _size = Volume.ml50;
   int _face = 0;
+  bool _turns = false;
 
   Scent get _scent => scentById(widget.scentId);
 
@@ -81,9 +82,9 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(width: 8),
               ]),
               const SizedBox(height: 6),
-              BottleTurn(scent: s, height: 340, onFace: (f) => setState(() => _face = f)),
+              BottleTurn(scent: s, height: 340, onFace: (f) => setState(() => _face = f), onReady: () => setState(() => _turns = true)),
               const SizedBox(height: 10),
-              ExcludeSemantics(
+              if (_turns) ExcludeSemantics(
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   for (var i = 0; i < 4; i++) ...[
                     if (i > 0) const SizedBox(width: 6),
@@ -97,7 +98,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 ]),
               ),
               const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (_turns) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const AraIcon(AraGlyph.refresh, size: 15, color: AraColors.stone),
                 const SizedBox(width: 6),
                 Text('Drag to turn the bottle', style: AraType.sans(12, weight: FontWeight.w600, color: AraColors.stone)),
@@ -123,8 +124,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   child: Row(children: [
                     const StarRow(size: 15),
                     const SizedBox(width: 6),
-                    Text('${s.rating} · ${s.reviewCount} sample reviews', style: AraType.sans(13, weight: FontWeight.w700)),
-                    const Spacer(),
+                    Expanded(child: Text('${s.rating} · ${s.reviewCount} sample reviews', style: AraType.sans(13, weight: FontWeight.w700))),
                     const AraIcon(AraGlyph.chevron, size: 16, color: AraColors.stone),
                   ]),
                 ),

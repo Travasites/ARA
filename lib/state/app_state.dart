@@ -567,7 +567,7 @@ class AppState extends ChangeNotifier {
     if (s == 'AR7KQ2M9') {
       return VerifyResult(
         VerifyOutcome.genuineFirst,
-        Certificate(serial: 'ÀR7K-Q2M9', scentId: 'eko', volume: Volume.ml50, batch: 'EKD-26-11', filled: 'November 2026, Lagos', firstVerified: 'Today, 6:42 pm · $area'),
+        Certificate(serial: 'ÀR7K-Q2M9', scentId: 'eko', volume: Volume.ml50, batch: 'EKD-26-11', filled: 'November 2026, Lagos', firstVerified: 'Today, ${timeLabel(City.clock())} · $area'),
       );
     }
     if (s == 'AR3PX8L1') {

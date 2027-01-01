@@ -194,6 +194,9 @@ String dayLabel(DateTime d) {
   return d.year == now.year && d.month == now.month && d.day == now.day ? 'Today' : '${d.day} ${_months[d.month - 1]}';
 }
 
+/// '6:42 pm'.
+String timeLabel(DateTime d) => '${(d.hour + 11) % 12 + 1}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
+
 @immutable
 class Order {
   const Order({

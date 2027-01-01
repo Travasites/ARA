@@ -14,10 +14,13 @@ import '../ui/art/art.dart';
 /// and springs (300/22) to the nearest of its four faces on release. Reduce motion: the
 /// face changes without the spring. Left/right arrow keys also turn it.
 class BottleTurn extends StatefulWidget {
-  const BottleTurn({super.key, required this.scent, this.height = 340, this.onFace});
+  const BottleTurn({super.key, required this.scent, this.height = 340, this.onFace, this.onReady});
   final Scent scent;
   final double height;
   final ValueChanged<int>? onFace;
+
+  /// Called once the turning views have loaded, so the screen can say that the bottle turns.
+  final VoidCallback? onReady;
 
   @override
   State<BottleTurn> createState() => BottleTurnState();
@@ -74,6 +77,9 @@ class BottleTurnState extends State<BottleTurn> with SingleTickerProviderStateMi
     setState(() {
       _sheet?.dispose();
       _sheet = info.image;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReady?.call();
     });
   }, onError: (_, _) {}); // without the views, the bottle still shows its front
 
