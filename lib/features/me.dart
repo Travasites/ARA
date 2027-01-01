@@ -35,7 +35,7 @@ class _ConciergeSheet extends StatefulWidget {
 
 class _ConciergeSheetState extends State<_ConciergeSheet> {
   static const _answers = [
-    ('Can I change my delivery?', 'You can change the address and time until you place the order. After that, leave a note for the rider at checkout on your next order, or give the rider your hand-over code when they arrive.'),
+    ('Can I change my delivery?', 'Yes, until you place the order. After that the address and time are fixed. Give your hand-over code only to the rider who brings your parcel.'),
     ('How do I know my bottle is real?', 'Every bottle has a serial under the cap. Open Verify, scan or type it, and the certificate is saved to your account.'),
     ('Can I return a bottle?', 'Yes, within 14 days if the seal is unbroken. Open the order and choose Return. We collect it from you.'),
     ('Which scent suits the heat?', 'Zobo Silk and Harbour Salt stay light from morning to late afternoon. Start with a 2 ml sample: its price comes off a full bottle within 30 days.'),
@@ -57,8 +57,7 @@ class _ConciergeSheetState extends State<_ConciergeSheet> {
                 label: _open == i ? '$q $a' : q,
                 minHeight: 56,
                 onTap: () => setState(() => _open = _open == i ? null : i),
-                child: Container(
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AraColors.line))),
+                child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [

@@ -1,6 +1,8 @@
 # ÀRÀ — Maison de parfum, Lagos
 
-A luxury perfume shopping app for Lagos, Accra and Nairobi, built with Flutter for Android, iPhone and the web. Customers sign in, order and follow their delivery. The owner sees new orders and moves them along. Supabase holds the accounts, catalogue and orders.
+A luxury perfume shopping app for Lagos, Accra and Nairobi, built with Flutter for Android, iPhone and the web. **Try it: https://ara-ten-indol.vercel.app** (demo logins are on the sign-in screen)
+
+Customers sign in, order and follow their delivery. The owner sees new orders and moves them along. Supabase holds the accounts, catalogue and orders.
 
 ÀRÀ is a concept brand and a portfolio demo. Payments are simulated: no money is taken and no card details are asked for.
 
@@ -57,7 +59,7 @@ Everyone who signs up is a customer, and nobody can change their own role. The d
 | `supabase/` | Tables, access rules, catalogue, demo reset script and database tests |
 | `lib/state/app_state.dart` | Bag, credits, gift, delivery, payment, orders, certificates, wishlist, alerts, finder and QA flags |
 | `lib/ui/icons/` | The ÀRÀ Seal icon set: 37 glyphs plus 16 utility glyphs, generated from `tool/icons.json` |
-| `lib/ui/art/` | Wax seal, bottle (front, back and side), adire pattern, tracking map |
+| `lib/ui/art/` | Wax seal, bottle image, adire pattern, tracking map |
 | `lib/ui/widgets/kit.dart` | Buttons, chips, rows, switches, cards, top bar, sticky bars, fields |
 | `lib/motion/` | Press spring, page transitions, the seven signature animations, skeleton shimmer |
 | `lib/features/` | Every screen and state, grouped as on the canvas; the owner's order screens are in `business/` |
@@ -83,12 +85,25 @@ Everyone who signs up is a customer, and nobody can change their own role. The d
 | 03 | Note rise: top, heart and base notes rise in turn (420 ms, 80 ms stagger) | `RiseIn` | 160 ms fade |
 | 04 | Heat shimmer: a heat haze whose strength follows the temperature | `HeatShimmer` | Static |
 | 05 | Verify sweep: a ring sweeps the seal; on a match a tick stamps in with a haptic | `VerifySweep` | Still ring, tick appears |
-| 06 | Bottle turn: a four-faced 3D prism you drag; it springs to a face (300/22) | `BottleTurn` | Face changes without spring |
+| 06 | Bottle turn: 24 rendered views you drag through; it springs to a face (300/22) | `BottleTurn` | Face changes without spring |
 | 07 | Countdown: ring for the 30-minute transfer window; turns laterite in the last 2 minutes | `CountdownRing` | Number only |
 
 Every tap target also has a small press spring (520/28). Pages use a fade-and-rise transition.
 
 Reduce motion follows the phone's setting, and can also be turned on in **Settings › Reduce motion**.
+
+## Pictures
+
+- **Bottles** (`assets/bottles/`) were rendered for this project, so no other brand's product is shown. Replace them with studio photos under the same names and the whole app follows.
+- **Photos** (`assets/photos/`) are free for commercial use. Photographers, licences and sources are in `assets/photos/CREDITS.md`, and in the app under **Settings › Photo credits**.
+- **₦ and ₵:** Bodoni Moda and Manrope don't have these signs, so two very small fonts add them (`AraSymbols`, made from Inter, and `AraSymbolsSerif`, made from Bodoni Moda).
+
+## Before real customers use it
+
+- **Payments** are simulated. Connect a payment provider.
+- **Forgotten passwords** can't be reset yet. That needs an email service (SMTP) connected in Supabase.
+- **Supabase** pauses free projects after about a week without use. A paid plan doesn't pause.
+- **Bag, wishlist and certificates** are kept on the device, not in the account.
 
 ## Placeholders to replace
 
