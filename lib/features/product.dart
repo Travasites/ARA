@@ -373,7 +373,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = scentById(widget.scentId);
-    final list = sampleReviews.where((r) => _tag == 'All' || r.tags.contains(_tag)).toList();
+    final list = sampleReviews[s.id]!.where((r) => _tag == 'All' || r.tags.contains(_tag)).toList();
     const bars = [(5, 0.82), (4, 0.12), (3, 0.04), (2, 0.01), (1, 0.01)];
     return Scaffold(
       body: SafeArea(
@@ -415,12 +415,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   ]),
                 ),
                 const SizedBox(height: 10),
-                Text('Only buyers with a verified bottle or sample can review.', style: AraType.sans(12, color: AraColors.stone)),
+                Text('These reviews are samples, written for this demo.', style: AraType.sans(12, color: AraColors.stone)),
                 const SizedBox(height: 10),
                 ChipScroller(children: [
                   for (final t in const ['All', 'Lasts in heat', 'Office-safe', 'Compliments', 'Evening'])
                     AraChip(t, selected: _tag == t, onTap: () => setState(() => _tag = t)),
                 ]),
+                if (list.isEmpty) const Padding(padding: EdgeInsets.only(top: 20), child: BodyText('No reviews mention this yet.')),
                 for (final (i, r) in list.indexed)
                   Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 8 : 12),
@@ -431,7 +432,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                           Row(children: [
                             StarRow(stars: r.stars, size: 14),
                             const Spacer(),
-                            const SmallBadge(label: 'Verified buyer', glyph: AraGlyph.seal, color: AraColors.lagoonDeep, background: AraColors.lagoonTint),
+                            const SmallBadge(label: 'Sample review', color: AraColors.stone, background: AraColors.ivory),
                           ]),
                           const SizedBox(height: 10),
                           Text(r.title, style: AraType.serif(18)),
@@ -455,7 +456,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         ),
       ),
       bottomNavigationBar: BottomActions(children: [
-        AraButton('Write a review', onPressed: () => Nav.push<void>(context, const OrdersScreen(), name: '/orders')),
+        AraButton('Add a 2 ml sample to your bag', onPressed: () {
+          AppScope.read(context).addBottle(s.id, Volume.ml2);
+          showNote(context, '${s.name} 2 ml added to your bag');
+        }),
       ]),
     );
   }

@@ -10,7 +10,7 @@ import '../data/catalog.dart';
 import '../theme/motion.dart';
 import '../ui/art/art.dart';
 
-/// 06 · Bottle turn. The bottle follows the finger through 24 rendered views, 15° apart,
+/// 06 · Bottle turn. The bottle follows the finger through rendered views of a full turn,
 /// and springs (300/22) to the nearest of its four faces on release. Reduce motion: the
 /// face changes without the spring. Left/right arrow keys also turn it.
 class BottleTurn extends StatefulWidget {
@@ -130,9 +130,11 @@ class BottleTurnState extends State<BottleTurn> with SingleTickerProviderStateMi
               child: AnimatedBuilder(
                 animation: _angle,
                 builder: (context, _) {
-                  final view = (_angle.value / (2 * math.pi) * BottleViewPainter.count).round() % BottleViewPainter.count;
                   final sheet = _sheet;
-                  if (view == 0 || sheet == null) return front;
+                  if (sheet == null) return front;
+                  final count = BottleViewPainter.countIn(sheet);
+                  final view = (-_angle.value / (2 * math.pi) * count).round() % count;
+                  if (view == 0) return front;
                   return SizedBox(
                     width: w,
                     height: h,
@@ -151,17 +153,19 @@ class BottleTurnState extends State<BottleTurn> with SingleTickerProviderStateMi
   }
 }
 
-/// One view from a sheet of 24, six across and four down.
+/// One view from a sheet of evenly spaced turns, six across.
 class BottleViewPainter extends CustomPainter {
   const BottleViewPainter(this.sheet, this.view);
   final ui.Image sheet;
   final int view;
 
-  static const count = 24, _across = 6;
+  static const _across = 6;
+  static int _rows(ui.Image sheet) => (sheet.height / (sheet.width / _across / AraBottle.aspect)).round();
+  static int countIn(ui.Image sheet) => _rows(sheet) * _across;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = sheet.width / _across, h = sheet.height / (count / _across);
+    final w = sheet.width / _across, h = sheet.height / _rows(sheet);
     canvas.drawImageRect(
       sheet,
       Rect.fromLTWH(view % _across * w, view ~/ _across * h, w, h),

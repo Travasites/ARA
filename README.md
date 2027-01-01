@@ -85,7 +85,7 @@ Everyone who signs up is a customer, and nobody can change their own role. The d
 | 03 | Note rise: top, heart and base notes rise in turn (420 ms, 80 ms stagger) | `RiseIn` | 160 ms fade |
 | 04 | Heat shimmer: a heat haze whose strength follows the temperature | `HeatShimmer` | Static |
 | 05 | Verify sweep: a ring sweeps the seal; on a match a tick stamps in with a haptic | `VerifySweep` | Still ring, tick appears |
-| 06 | Bottle turn: 24 rendered views you drag through; it springs to a face (300/22) | `BottleTurn` | Face changes without spring |
+| 06 | Bottle turn: rendered views of a full turn that you drag through; it springs to a face (300/22) | `BottleTurn` | Face changes without spring |
 | 07 | Countdown: ring for the 30-minute transfer window; turns laterite in the last 2 minutes | `CountdownRing` | Number only |
 
 Every tap target also has a small press spring (520/28). Pages use a fade-and-rise transition.

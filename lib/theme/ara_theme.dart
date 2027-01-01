@@ -60,7 +60,8 @@ abstract final class AraType {
         fontStyle: italic ? FontStyle.italic : FontStyle.normal,
         fontVariations: [
           FontVariation('wght', weight.value.toDouble()),
-          FontVariation('opsz', size.clamp(6, 96).toDouble()),
+          // A smaller optical size than the text size thickens Bodoni's hairlines, so headings stay readable.
+          FontVariation('opsz', size < 36 ? 11 : 18),
         ],
         color: color,
         height: height,
